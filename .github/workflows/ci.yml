@@ -17,3 +17,16 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
+  mermaid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Render every Mermaid block in README.md
+        run: |
+          mkdir -p /tmp/mmd
+          python3 -c "import re; [open(f'/tmp/mmd/d{i}.mmd','w').write(b) for i,b in enumerate(re.findall(r'\`\`\`mermaid\n(.*?)\`\`\`', open('README.md').read(), re.S))]"
+          test "$(ls /tmp/mmd | wc -l)" -ge 4
+          for f in /tmp/mmd/*.mmd; do npx -y @mermaid-js/mermaid-cli@11 -i "$f" -o "$f.svg" -p <(echo '{"args":["--no-sandbox"]}'); done

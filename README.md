@@ -1,1 +1,226 @@
-# build-check
+<p align="center"><img src="docs/assets/logo.jpg" alt="build-check" width="100%"></p>
+
+<p align="center"><b>Did Claude build what you asked? build-check shows the receipts.</b></p>
+
+<p align="center">
+  <a href="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml"><img src="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT license"></a>
+</p>
+
+build-check is a skill for Claude Code. It is for people who build software with AI but do not
+read code. You type `/build-check` in your project, and you get a plain-language report that
+answers three questions, with proof for every answer:
+
+1. **Did it build what I asked?**
+2. **Is the logic right?**
+3. **Is the code healthy, or will the next change break something?**
+
+## What it does
+
+| Check | What you get |
+|-------|--------------|
+| **Your requests** | It lists what you asked Claude for (from this project's chat history), you confirm the list, and it checks each item against the code: **Done**, **Partly done**, **Not done**, **Done differently** or **Cannot tell**. |
+| **Logic bugs** | Wrong conditions, missing cases (an empty cart, a zero, a missing field), errors that are hidden, fake "success", secrets in the code, missing permission checks, data that can be lost. |
+| **Code health** | A strict review that looks for the change that deletes the most complexity: copied logic, giant files, stacked special cases, dead code. Graded A to D. |
+| **Fix prompts** | For every problem, a ready-made prompt you paste back to Claude to fix it. |
+
+Every claim carries evidence (a `file:line` it read, or the output of a command you agreed to
+run) and a label: **Verified**, **Inferred** or **Unknown**. "Claude said it was done" never
+counts as evidence.
+
+## Your data stays on your machine
+
+- **No network.** The skill makes no web calls, sends no telemetry, posts nothing, pushes
+  nothing and installs nothing.
+- **Read-only.** It does not change, create or delete any file in your project.
+- **Only this project.** It reads chat history only for the project folder you are in, and only
+  after you say yes.
+- **Nothing runs without a yes.** Running your app or its tests can run code that uses the
+  network, so the skill asks first and names the exact command.
+- **You can check this.** The only code it ships is one short Python script,
+  [`extract_requests.py`](skills/build-check/scripts/extract_requests.py), that uses the
+  Python standard library only. A test in this repo fails if any shipped file imports a network
+  module or names a network command.
+
+An honest limit: a skill tells Claude what to do and what not to do. It is not a sandbox. The
+safety comes from these instructions, from the script having no network code, and from Claude
+Code asking you before it runs any command the skill did not pre-approve (the skill pre-approves
+only reading files).
+
+## Install
+
+### Option 1: from this repo (Claude Code plugin)
+
+In Claude Code (version 2.1.275 or later), type:
+
+```
+/plugin install build-check --marketplace solvarsaurus/build-check
+```
+
+On older versions, use two steps:
+
+```
+/plugin marketplace add solvarsaurus/build-check
+/plugin install build-check@build-check
+```
+
+### Option 2: download the skill folder
+
+Get the repo (the green **Code** button, then **Download ZIP**, or `git clone`), then copy the
+folder `skills/build-check` into your skills folder.
+
+Linux and macOS, for all your projects:
+
+```bash
+git clone https://github.com/solvarsaurus/build-check.git
+cp -r build-check/skills/build-check ~/.claude/skills/
+```
+
+Windows (PowerShell), for all your projects:
+
+```powershell
+git clone https://github.com/solvarsaurus/build-check.git
+Copy-Item -Recurse build-check\skills\build-check "$env:USERPROFILE\.claude\skills\"
+```
+
+For one project only, copy it into `<your project>/.claude/skills/` instead. Other AI agents that
+read `SKILL.md` skill folders can use the same folder; the chat-history step works only in
+Claude Code.
+
+You need Python 3.9 or newer for the chat-history step (`python3`, or `py -3` on Windows).
+
+## Use
+
+1. Open your project folder in Claude Code.
+2. Type `/build-check`. You can also ask in your own words, for example "did Claude do what I
+   asked?"
+3. It asks to read this project's chat history. Say yes, or say no and it uses your README and
+   plan files, or asks you for the list.
+4. It shows the list of things you asked for. Correct it if needed.
+5. It reads the code and writes the report in the chat.
+6. Paste a fix prompt to Claude. Run `/build-check` again to see the result.
+
+### Example report (shortened)
+
+From a test project, a small bakery shop:
+
+> **Verdict.** I took the request list from your chat history with Claude. 5 requests: 3 Partly
+> done, 1 Done differently, 1 Not done. Worst bug: the daily sales report adds up prices without
+> the member discount. Code health: C, because the price total is worked out in three places.
+>
+> | # | Request | Verdict | Evidence | Label |
+> |---|---------|---------|----------|-------|
+> | 3 | Members get 10% off every order | Done differently | You asked for 10%. `app/cart.py:1` sets `MEMBER_DISCOUNT = 0.15`, which is 15%. | Verified |
+> | 4 | After a customer pays, email them a receipt | Not done | Searched `app/` for `email`, `mail`, `smtp`, `receipt`. No code sends email. | Verified (absence) |
+>
+> **Bugs.** High: `app/checkout.py:6` divides by the number of cart lines. If the cart is empty,
+> checkout crashes with a "division by zero" error instead of showing a message. Verified.
+>
+> **Fix prompt:** In app/cart.py line 1, MEMBER_DISCOUNT is 0.15 (15%). I asked for 10% off for
+> members. Change it to 0.10. Add a test that a member's cart of 1 cake (32.00) costs 28.80, and
+> run the tests.
+
+## How it works
+
+### Your journey
+
+From install to a fixed project. Nothing in this loop leaves your machine.
+
+```mermaid
+flowchart LR
+    A["Install build-check<br/>(plugin or download)"] --> B["Open your project<br/>in Claude Code"]
+    B --> C["Type /build-check"]
+    C --> D{"Read this project's<br/>chat history?"}
+    D -- yes --> E["Your requests,<br/>from the chat"]
+    D -- no --> E2["Your requests, from<br/>your docs or from you"]
+    E --> F["You confirm the list"]
+    E2 --> F
+    F --> G["Read-only checks"]
+    G --> H["Report with<br/>fix prompts"]
+    H --> I["Paste a fix prompt<br/>to Claude"]
+    I --> C
+```
+
+### Inside the skill
+
+The steps it runs every time, in order. Each request source is a fallback for the one before it.
+
+```mermaid
+flowchart TD
+    S0["0. Say what it will read,<br/>ask before reading chats"] --> S1
+    subgraph S1["1. What did you ask for?"]
+        A["A. This project's chat history<br/>(extract_requests.py)"] -- "none found or you said no" --> B["B. README, plan and spec files"]
+        B -- "nothing useful" --> C["C. Ask you"]
+    end
+    S1 --> CF["You confirm the list"]
+    CF --> S2["2. Check each request<br/>against the code"]
+    S2 --> S3["3. Logic review<br/>(bugs)"]
+    S3 --> S4["4. Code-health review<br/>(grade A-D)"]
+    S4 --> S5{"5. Run your tests?<br/>(only on yes)"}
+    S5 -- yes --> T["Run the exact command<br/>it named, report real output"]
+    S5 -- no --> S6
+    T --> S6["6. Report in chat:<br/>verdict, requests, bugs,<br/>code health, fix prompts,<br/>what it could not check"]
+```
+
+### How a request gets its verdict
+
+Each verdict needs evidence. What Claude said in the chat is never evidence.
+
+```mermaid
+flowchart TD
+    R["One request from your list"] --> Q1{"Can it be checked<br/>by reading the code?"}
+    Q1 -- "no: needs the running app,<br/>a device, an account" --> U["Cannot tell<br/>label: Unknown"]
+    Q1 -- yes --> Q2{"Is there code<br/>that does it?"}
+    Q2 -- "no, searched the<br/>likely places" --> N["Not done<br/>evidence: where it looked"]
+    Q2 -- "some of it" --> P["Partly done<br/>evidence: each part, present or missing"]
+    Q2 -- yes --> Q3{"Does it do what<br/>you asked?"}
+    Q3 -- yes --> D["Done<br/>evidence: file:line, label: Verified"]
+    Q3 -- "no, something else" --> X["Done differently<br/>evidence: your words vs the code"]
+```
+
+### What it reads and writes
+
+The boundary of the skill. The crossed line is the one it never uses.
+
+```mermaid
+flowchart LR
+    subgraph M["Your machine"]
+        CODE["Your project's code"] --> BC["build-check"]
+        CHAT["Chat history of<br/>this project only"] -- "only after your yes" --> BC
+        BC --> REP["Report in the chat"]
+        BC -. "never writes" .-> FILES["Your project files"]
+    end
+    BC -- "never" --x NET["Internet"]
+```
+
+## FAQ
+
+**Does it fix my code?** No. It never changes your files. It gives you a fix prompt for each
+problem, and you decide what to paste to Claude.
+
+**Does it send my chats anywhere?** No. The script reads this project's chat files on your disk
+and prints the list to the chat. It writes no file and makes no network call.
+
+**Which agents does it work in?** It is built for Claude Code. Any agent that reads `SKILL.md`
+skill folders can use the downloaded folder; the chat-history step needs Claude Code's local
+chat files, and other agents fall back to your docs or ask you.
+
+**Why does it say "Cannot tell"?** Some things can only be checked by running the app, with a
+device, an account or data the skill cannot see. It says so instead of guessing.
+
+**Why do the results differ a little between runs?** An AI model writes the report. The
+evidence rules keep each claim checkable, but wording and the order of findings can change.
+
+## Repository layout
+
+```
+.claude-plugin/          plugin and marketplace manifests
+skills/build-check/      the skill: SKILL.md, references/, scripts/extract_requests.py
+tests/                   script tests, no-network proof, layout and README checks
+evals/                   seeded test projects, headless runner and report checker
+docs/assets/             banner
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Andrew S.
