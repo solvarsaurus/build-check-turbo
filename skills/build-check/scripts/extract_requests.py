@@ -30,7 +30,7 @@ ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
 
 def project_slug(path: str) -> str:
     """Claude Code names a project's chat folder after its path: every non-alphanumeric character becomes '-'."""
-    # ponytail: very long paths may be shortened by Claude Code; the prefix match below still finds them
+    # Note: very long paths may be shortened by Claude Code; the prefix match below still finds them
     # only when the start of the slug is kept.
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
