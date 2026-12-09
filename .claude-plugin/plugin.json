@@ -1,6 +1,7 @@
 {
   "name": "build-check",
   "description": "Checks, with evidence, whether your project does what you asked your AI agent for, finds logic bugs and grades code health. Sends nothing to anyone new: no web calls, uploads or telemetry.",
+  "icon": ".claude-plugin/icon.jpg",
   "version": "1.0.0",
   "author": {
     "name": "Andrew S."
@@ -8,5 +9,11 @@
   "homepage": "https://github.com/solvarsaurus/build-check",
   "repository": "https://github.com/solvarsaurus/build-check",
   "license": "MIT",
-  "keywords": ["code-review", "verification", "vibe-coding", "bugs", "code-quality"]
+  "keywords": [
+    "code-review",
+    "verification",
+    "vibe-coding",
+    "bugs",
+    "code-quality"
+  ]
 }
