@@ -1,12 +1,16 @@
 """Proof of the safety promise: nothing shipped in skills/ can reach the network."""
 
 import ast
+import re
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 ALLOWED = {"__future__", "json", "sys", "os", "pathlib", "argparse", "datetime", "re"}
 BANNED_CALLS = {"__import__", "exec", "eval", "compile"}
-BANNED_MD = ("curl", "wget", "WebFetch", "WebSearch", "git push", "gh ", "pip install")
+BANNED_MD = [
+    re.compile(p)
+    for p in (r"\bcurl\b", r"\bwget\b", "WebFetch", "WebSearch", r"\bgit\s+push\b", r"\bgh\s", r"\bpip3?\s+install\b")
+]
 
 
 def bad_imports(path: Path) -> list:
@@ -25,7 +29,7 @@ def bad_imports(path: Path) -> list:
 
 def bad_words(path: Path) -> list:
     lines = path.read_text(encoding="utf-8").splitlines()
-    return [f"{path}:{i}: {w!r}" for i, line in enumerate(lines, 1) for w in BANNED_MD if w in line]
+    return [f"{path}:{i}: {w.pattern!r}" for i, line in enumerate(lines, 1) for w in BANNED_MD if w.search(line)]
 
 
 def test_python_imports_allowlisted():
@@ -49,5 +53,7 @@ def test_guard_catches_violation(tmp_path):
     py.write_text("import socket\nfrom urllib import request\neval('1')\n", encoding="utf-8")
     assert len(bad_imports(py)) == 3
     md = tmp_path / "x.md"
-    md.write_text("run curl https://example.com\nthen git push\n", encoding="utf-8")
-    assert len(bad_words(md)) == 2
+    md.write_text(
+        "run curl https://example.com\nthen git push\nok: high enough, though\ngh pr create\n", encoding="utf-8"
+    )
+    assert len(bad_words(md)) == 3

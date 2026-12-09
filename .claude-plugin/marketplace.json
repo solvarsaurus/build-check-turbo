@@ -1,0 +1,16 @@
+{
+  "name": "build-check",
+  "description": "Did Claude build what you asked? build-check shows the receipts.",
+  "owner": {
+    "name": "Andrew S.",
+    "url": "https://github.com/solvarsaurus"
+  },
+  "plugins": [
+    {
+      "name": "build-check",
+      "description": "Checks, with evidence, whether your project does what you asked, finds logic bugs and grades code health. Nothing leaves your machine.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
