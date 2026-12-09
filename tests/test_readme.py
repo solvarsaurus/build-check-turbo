@@ -27,8 +27,17 @@ def test_headings():
         assert h in README, h
 
 
-def test_one_step_install_line():
-    assert "/plugin install build-check --marketplace solvarsaurus/build-check" in README
+def test_turbo_names():
+    assert "/plugin install build-check-turbo --marketplace solvarsaurus/build-check-turbo" in README
+    assert "solvarsaurus/build-check-turbo/actions/workflows/ci.yml/badge.svg" in README
+    assert "git clone https://github.com/solvarsaurus/build-check-turbo.git" in README
+    assert "/build-check-turbo" in README
+    assert "/plugin uninstall build-check@build-check" in README
+    # the one allowed Lite link is the plain "see also" URL
+    lite = "https://github.com/solvarsaurus/build-check"
+    assert README.count(lite + ")") + README.count(lite + "\n") + README.count(lite + " ") >= 1
+    stray = re.findall(r"solvarsaurus/build-check(?!-turbo)(?![\w-])", README)
+    assert len(stray) == 1, stray
 
 
 def test_no_private_refs():
@@ -38,7 +47,7 @@ def test_no_private_refs():
 
 def test_download_install_makes_skills_folder_first():
     assert README.index("mkdir -p ~/.claude/skills") < README.index(
-        "cp -r build-check/skills/build-check ~/.claude/skills/"
+        "cp -r build-check-turbo/skills/build-check-turbo ~/.claude/skills/"
     )
     win = 'New-Item -ItemType Directory -Force "$env:USERPROFILE\\.claude\\skills" | Out-Null'
     assert README.index(win) < README.index("Copy-Item -Recurse")
@@ -46,7 +55,7 @@ def test_download_install_makes_skills_folder_first():
 
 def test_no_false_privacy_claims():
     files = [README, *(p.read_text(encoding="utf-8") for p in (ROOT / ".claude-plugin").glob("*.json"))]
-    files.append((ROOT / "skills" / "build-check" / "SKILL.md").read_text(encoding="utf-8"))
+    files.append((ROOT / "skills" / "build-check-turbo" / "SKILL.md").read_text(encoding="utf-8"))
     for text in files:
         assert "leaves your machine" not in text and "leaves the machine" not in text
         assert "leaves this machine" not in text and "leaves their machine" not in text

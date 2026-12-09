@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return run(Path(a.project).expanduser(), Path(a.config_dir) if a.config_dir else config_dir(), a.start)
     except Exception as e:  # noqa: BLE001 - one clear message instead of a traceback the skill reads as "no history"
-        print(f"build-check: unexpected error: {type(e).__name__}: {e}", file=sys.stderr)
+        print(f"build-check-turbo: unexpected error: {type(e).__name__}: {e}", file=sys.stderr)
         return 3
 
 

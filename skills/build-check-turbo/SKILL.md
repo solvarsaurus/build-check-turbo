@@ -1,10 +1,10 @@
 ---
-name: build-check
-description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did the agent do what I asked", "did the AI do what I asked", "the AI ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check. Reads only local files and this project's own chat history; sends nothing to anyone new (no web calls, uploads or telemetry).
+name: build-check-turbo
+description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did the agent do what I asked", "did the AI do what I asked", "the AI ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check-turbo. Reads only local files and this project's own chat history; sends nothing to anyone new (no web calls, uploads or telemetry).
 allowed-tools: Read, Grep, Glob
 ---
 
-# build-check
+# build-check Turbo
 
 You check a project for someone who cannot read code. They want to know three things:
 

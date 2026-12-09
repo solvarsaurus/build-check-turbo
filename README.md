@@ -1,14 +1,14 @@
-<p align="center"><img src="docs/assets/logo.jpg" alt="build-check" width="100%"></p>
+<p align="center"><img src="docs/assets/logo.jpg" alt="build-check Turbo" width="100%"></p>
 
-<p align="center"><b>Did your AI agent build what you asked? build-check shows the receipts.</b></p>
+<p align="center"><b>Did your AI agent build what you asked? build-check Turbo shows the receipts.</b></p>
 
 <p align="center">
-  <a href="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml"><img src="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/solvarsaurus/build-check-turbo/actions/workflows/ci.yml"><img src="https://github.com/solvarsaurus/build-check-turbo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT license"></a>
 </p>
 
-build-check is a skill for Claude Code. It is for people who build software with AI but do not
-read code. You type `/build-check` in your project, and you get a plain-language report that
+build-check Turbo is a skill for Claude Code. It is for people who build software with AI but do not
+read code. You type `/build-check-turbo` in your project, and you get a plain-language report that
 answers three questions, with proof for every answer:
 
 1. **Did it build what I asked?**
@@ -30,7 +30,7 @@ counts as evidence.
 
 ## What it reads and sends
 
-build-check sends nothing to anyone new: no web calls, no uploads, no telemetry. What it reads goes only to the AI model your session already uses, like any file the agent reads.
+build-check Turbo sends nothing to anyone new: no web calls, no uploads, no telemetry. What it reads goes only to the AI model your session already uses, like any file the agent reads.
 
 - **No network.** The skill makes no web calls, sends no telemetry, posts nothing, pushes
   nothing and installs nothing.
@@ -41,7 +41,7 @@ build-check sends nothing to anyone new: no web calls, no uploads, no telemetry.
 - **Nothing runs without a yes.** Running your app or its tests can run code that uses the
   network, so the skill asks first and names the exact command.
 - **You can check this.** The only code the skill runs is one short Python script,
-  [`extract_requests.py`](skills/build-check/scripts/extract_requests.py), that uses the
+  [`extract_requests.py`](skills/build-check-turbo/scripts/extract_requests.py), that uses the
   Python standard library only. A test in this repo fails if any shipped file imports a network
   module or names a network command.
 
@@ -57,35 +57,35 @@ pre-approves only reading files).
 In Claude Code (version 2.1.275 or later), type:
 
 ```
-/plugin install build-check --marketplace solvarsaurus/build-check
+/plugin install build-check-turbo --marketplace solvarsaurus/build-check-turbo
 ```
 
 On older versions, use two steps:
 
 ```
-/plugin marketplace add solvarsaurus/build-check
-/plugin install build-check@build-check
+/plugin marketplace add solvarsaurus/build-check-turbo
+/plugin install build-check-turbo@build-check-turbo
 ```
 
 ### Option 2: download the skill folder
 
 Get the repo (the green **Code** button, then **Download ZIP**, or `git clone`), then copy the
-folder `skills/build-check` into your skills folder.
+folder `skills/build-check-turbo` into your skills folder.
 
 Linux and macOS, for all your projects:
 
 ```bash
-git clone https://github.com/solvarsaurus/build-check.git
+git clone https://github.com/solvarsaurus/build-check-turbo.git
 mkdir -p ~/.claude/skills
-cp -r build-check/skills/build-check ~/.claude/skills/
+cp -r build-check-turbo/skills/build-check-turbo ~/.claude/skills/
 ```
 
 Windows (PowerShell), for all your projects:
 
 ```powershell
-git clone https://github.com/solvarsaurus/build-check.git
+git clone https://github.com/solvarsaurus/build-check-turbo.git
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-Copy-Item -Recurse build-check\skills\build-check "$env:USERPROFILE\.claude\skills\"
+Copy-Item -Recurse build-check-turbo\skills\build-check-turbo "$env:USERPROFILE\.claude\skills\"
 ```
 
 For one project only, copy it into `<your project>/.claude/skills/` instead. Other AI agents that
@@ -94,16 +94,28 @@ Claude Code.
 
 You need Python 3.9 or newer for the chat-history step (`python3`, or `py -3` on Windows).
 
+### Upgrading from build-check
+
+This plugin was called `build-check`. Remove the old plugin first:
+
+```
+/plugin uninstall build-check@build-check
+```
+
+Then install build-check Turbo as shown above.
+
+See also: the directory version is `build-check` (Lite). Link: https://github.com/solvarsaurus/build-check
+
 ## Use
 
 1. Open your project folder in Claude Code.
-2. Type `/build-check`. You can also ask in your own words, for example "did the agent do what I
+2. Type `/build-check-turbo`. You can also ask in your own words, for example "did the agent do what I
    asked?"
 3. It asks to read this project's chat history. Say yes, or say no and it uses your README and
    plan files, or asks you for the list.
 4. It shows the list of things you asked for. Correct it if needed.
 5. It reads the code and writes the report in the chat.
-6. Paste a fix prompt to the agent. Run `/build-check` again to see the result.
+6. Paste a fix prompt to the agent. Run `/build-check-turbo` again to see the result.
 
 ### Example report (shortened)
 
@@ -133,8 +145,8 @@ From install to a fixed project. Nothing in this loop goes to anyone new.
 
 ```mermaid
 flowchart LR
-    A["Install build-check<br/>(plugin or download)"] --> B["Open your project<br/>in Claude Code"]
-    B --> C["Type /build-check"]
+    A["Install build-check Turbo<br/>(plugin or download)"] --> B["Open your project<br/>in Claude Code"]
+    B --> C["Type /build-check-turbo"]
     C --> D{"Read this project's<br/>chat history?"}
     D -- yes --> E["Your requests,<br/>from the chat"]
     D -- no --> E2["Your requests, from<br/>your docs or from you"]
@@ -191,7 +203,7 @@ any file the agent reads does. The crossed line is the one it never uses.
 ```mermaid
 flowchart LR
     subgraph M["Your machine"]
-        CODE["Your project's code"] --> BC["build-check"]
+        CODE["Your project's code"] --> BC["build-check Turbo"]
         CHAT["Chat history of<br/>this project only"] -- "only after your yes" --> BC
         BC --> REP["Report in the chat"]
         BC -. "never writes" .-> FILES["Your project files"]
@@ -224,7 +236,7 @@ evidence rules keep each claim checkable, but wording and the order of findings 
 
 ```
 .claude-plugin/          plugin and marketplace manifests
-skills/build-check/      the skill: SKILL.md, references/, scripts/extract_requests.py
+skills/build-check-turbo/  the skill: SKILL.md, references/, scripts/extract_requests.py
 tests/                   script tests, no-network proof, layout and README checks
 evals/                   seeded test projects, headless runner and report checker
 docs/assets/             banner

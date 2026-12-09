@@ -1,4 +1,4 @@
-"""Run build-check headless on each seeded eval project and score the report.
+"""Run build-check-turbo headless on each seeded eval project and score the report.
 
 Usage: python3 evals/run_evals.py WORK_ROOT [--model opus] [--only NAME] [--pad N]
 
@@ -27,14 +27,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-sys.path.insert(0, str(REPO / "skills" / "build-check" / "scripts"))
+sys.path.insert(0, str(REPO / "skills" / "build-check-turbo" / "scripts"))
 sys.path.insert(0, str(HERE))
 
 from check_report import check_report
 from extract_requests import config_dir, project_slug
 
 PROMPT = (
-    "/build-check\n\nYou have my consent to read this project's chat history. "
+    "/build-check-turbo\n\nYou have my consent to read this project's chat history. "
     "The request list is correct as extracted, do not wait for me to confirm it. "
     "Do not run the project or its tests."
 )
