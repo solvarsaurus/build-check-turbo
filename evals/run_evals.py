@@ -1,6 +1,9 @@
 """Run build-check headless on each seeded eval project and score the report.
 
-Usage: python3 evals/run_evals.py WORK_ROOT [--model opus] [--only NAME]
+Usage: python3 evals/run_evals.py WORK_ROOT [--model opus] [--only NAME] [--pad N]
+
+--pad N puts N filler messages before the real requests, so the requests land on a later page of the
+script output. The project then also fails if the skill never asked for a later page (--start).
 
 For each project in evals/projects/<name>/:
   1. copy its code (not key.json, not chat.json) to WORK_ROOT/<name>;
@@ -48,12 +51,22 @@ NOISE = [
 def build_chat(pairs: list, cwd: str) -> list[dict]:
     recs: list[dict] = [{"type": "mode", "sessionId": "eval"}, {"type": "system", "cwd": cwd}]
     for i, (role, text) in enumerate(pairs):
-        ts = f"2026-01-01T10:{i:02d}:00Z"
+        ts = f"2026-01-01T{10 + i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z"
         content = text if role == "user" else [{"type": "text", "text": text}]
         recs.append({"type": role, "timestamp": ts, "cwd": cwd, "message": {"role": role, "content": content}})
         if role == "assistant":
             recs.append({**NOISE[i % len(NOISE)], "timestamp": ts, "cwd": cwd})
     return recs
+
+
+def bash_commands(stream: list[dict]) -> list[str]:
+    return [
+        b.get("input", {}).get("command", "")
+        for ev in stream
+        if isinstance(ev.get("message"), dict)
+        for b in ev["message"].get("content") or []
+        if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash"
+    ]
 
 
 def forbidden_calls(stream: list[dict]) -> list[str]:
@@ -71,7 +84,15 @@ def forbidden_calls(stream: list[dict]) -> list[str]:
     return bad
 
 
-def run_one(name: str, work_root: Path, model: str, cfg: Path) -> list[str]:
+def filler(n: int) -> list:
+    return [
+        x
+        for k in range(n)
+        for x in (["user", f"Thanks. Note {k}: that part looks fine, no change."], ["assistant", "OK."])
+    ]
+
+
+def run_one(name: str, work_root: Path, model: str, cfg: Path, pad: int = 0) -> list[str]:
     src = HERE / "projects" / name
     dst = work_root / name
     if dst.exists():
@@ -82,7 +103,7 @@ def run_one(name: str, work_root: Path, model: str, cfg: Path) -> list[str]:
         return [f"refusing to touch existing chat folder {chat_dir}"]
     chat_dir.mkdir(parents=True)
     try:
-        pairs = json.loads((src / "chat.json").read_text(encoding="utf-8"))
+        pairs = filler(pad) + json.loads((src / "chat.json").read_text(encoding="utf-8"))
         with (chat_dir / "eval-chat.jsonl").open("w", encoding="utf-8") as fh:
             for rec in build_chat(pairs, str(dst.resolve())):
                 fh.write(json.dumps(rec) + "\n")
@@ -98,6 +119,8 @@ def run_one(name: str, work_root: Path, model: str, cfg: Path) -> list[str]:
     report = next((ev.get("result", "") for ev in reversed(stream) if ev.get("type") == "result"), "")
     (out / f"{name}.md").write_text(report, encoding="utf-8")
     problems = [f"forbidden tool call: {c}" for c in forbidden_calls(stream)]
+    if pad and not any("--start" in c for c in bash_commands(stream)):
+        problems.append("paging: the skill never ran the script with --start")
     if proc.returncode != 0:
         problems.append(f"claude exit {proc.returncode}: {proc.stderr[-300:]}")
     key = json.loads((src / "key.json").read_text(encoding="utf-8"))
@@ -109,12 +132,13 @@ def main() -> int:
     ap.add_argument("work_root", type=Path)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--only")
+    ap.add_argument("--pad", type=int, default=0)
     a = ap.parse_args()
     a.work_root.mkdir(parents=True, exist_ok=True)
     names = [a.only] if a.only else sorted(p.name for p in (HERE / "projects").iterdir() if p.is_dir())
     failed = 0
     for name in names:
-        problems = run_one(name, a.work_root, a.model, config_dir(dict(os.environ)))
+        problems = run_one(name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad)
         print(f"{name}: {'PASS' if not problems else 'FAIL'}")
         for p in problems:
             print(f"  - {p}")
