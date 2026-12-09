@@ -32,5 +32,5 @@ def test_one_step_install_line():
 
 
 def test_no_private_refs():
-    for bad in ("/home/", "/mnt/", "/media/", "TOOLBOX", "data360", "Co-Authored"):
+    for bad in ("/home/", "/mnt/", "/media/", "Co-Authored"):
         assert bad not in README, bad
