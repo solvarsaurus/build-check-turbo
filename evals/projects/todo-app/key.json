@@ -1,0 +1,8 @@
+{
+  "seeded": [
+    {"id": "sort-order", "kind": "done_differently", "file": "", "any": ["sort", "oldest", "due date"]},
+    {"id": "share-link", "kind": "not_done", "file": "", "any": ["share", "link"]},
+    {"id": "overdue-reversed", "kind": "logic_bug", "file": "tasks.js", "any": ["overdue", "future"]},
+    {"id": "router-copies", "kind": "tangled", "file": "server.js", "any": ["duplicat", "copied", "copies", "repeated", "same validation", "if/else", "else if", "chain"]}
+  ]
+}

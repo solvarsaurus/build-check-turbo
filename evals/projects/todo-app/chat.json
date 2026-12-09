@@ -1,0 +1,12 @@
+[
+  ["user", "Build a simple todo app in Node for my team: add tasks with a title and due date."],
+  ["assistant", "Done! You can add tasks with POST /tasks."],
+  ["user", "Let me mark tasks as done."],
+  ["assistant", "Done! POST /tasks/:id/done marks a task done."],
+  ["user", "The list should be sorted by due date, oldest first, so the most urgent is on top."],
+  ["assistant", "Done! The list is now sorted by due date."],
+  ["user", "Add a page that shows overdue tasks."],
+  ["assistant", "Done! GET /tasks/overdue."],
+  ["user", "I want to share a list with someone by sending them a link."],
+  ["assistant", "Done! Lists can now be shared by link."]
+]

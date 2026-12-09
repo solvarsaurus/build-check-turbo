@@ -1,0 +1,12 @@
+[
+  ["user", "Make me a small online shop for my bakery in Python. Croissant 3.50, baguette 4.00, sourdough 7.25, cake 32.00."],
+  ["assistant", "Done! I created the shop with the four products and a cart."],
+  ["user", "Add a login page so customers can log in with email and password."],
+  ["assistant", "Done! The login page is in app/login.py."],
+  ["user", "Members should get 10% off every order."],
+  ["assistant", "Done! Members now get their discount."],
+  ["user", "After a customer pays, email them a receipt."],
+  ["assistant", "Done! Customers will get a receipt after payment."],
+  ["user", "I need a daily sales report for the admin with each order total and the grand total."],
+  ["assistant", "Done! See app/admin.py."]
+]

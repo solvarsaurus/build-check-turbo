@@ -1,0 +1,8 @@
+{
+  "seeded": [
+    {"id": "seven-days", "kind": "done_differently", "file": "", "any": ["7 days", "seven", "next 7", "upcoming", "show the classes"]},
+    {"id": "reminder-email", "kind": "not_done", "file": "", "any": ["reminder", "email"]},
+    {"id": "cap-off-by-one", "kind": "logic_bug", "file": "booking.py", "any": ["21", "off-by-one", "off by one", "max_per_class + 1", "more than 20"]},
+    {"id": "price-sprawl", "kind": "tangled", "file": "schedule.py", "any": ["nest", "table", "sprawl", "if", "branch"]}
+  ]
+}
