@@ -1,6 +1,6 @@
 ---
 name: build-check
-description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did Claude do what I asked", "Claude ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check. Reads only local files and this project's own chat history; nothing leaves the machine.
+description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did Claude do what I asked", "Claude ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check. Reads only local files and this project's own chat history; sends nothing to anyone new (no web calls, uploads or telemetry).
 allowed-tools: Read, Grep, Glob
 ---
 
@@ -17,12 +17,14 @@ evidence is what makes your answer worth anything.
 
 ## Rules that never bend
 
-- **Nothing leaves this machine.** No web tools, no network commands, no installs, no uploads,
-  never push to git, no issue posts. If a check would need the network, mark it "Cannot tell".
+- **Send nothing to anyone new.** No web tools, no network commands, no installs, no uploads,
+  never push to git, no issue posts. What you read goes only to the model of this session. If a
+  check would need the network, mark it "Cannot tell".
 - **Read-only.** Do not edit, create, move or delete any project file. Fixes are prompts the
   person pastes back to Claude (see the report format).
 - **Only this project.** Read chat history only through the script below, and only for this
-  project folder. Never open another project's chat files.
+  project folder. Never open another project's chat files, and never read, Glob or Grep inside
+  the Claude config folder (`~/.claude` or `$CLAUDE_CONFIG_DIR`).
 - **No code runs without a yes.** Running the app or its tests can run code that uses the
   network. Ask first, say exactly what command you will run, and wait.
 - **"Claude said it was done" is never evidence.** Evidence is a file and line you read, or the
@@ -39,7 +41,8 @@ Tell the person, in 3-4 lines:
 
 - you will read the code in this folder and, if they agree, this project's chat history with
   Claude, to list what they asked for;
-- nothing leaves their machine and you change no files;
+- you send nothing to anyone new (no web calls, uploads or telemetry): what you read goes only to
+  the Claude model this session already uses, like any file Claude reads; you change no files;
 - at the end they get a report with a fix prompt for each problem.
 
 Ask: "May I read this project's chat history to list what you asked for?"
@@ -56,8 +59,14 @@ python3 "<this skill's folder>/scripts/extract_requests.py" "<project folder>"
 ```
 
 On Windows use `py -3` instead of `python3`. The script prints a JSON list of the person's own
-messages (`session`, `timestamp`, `text`), oldest first. Exit code 1 means no chat history was
-found for this folder: go to the fallback sources.
+messages (`session`, `timestamp`, `text`), oldest first, one page at a time. The last line it
+writes to stderr has `total=` and `next=`. While `next=` is a number, run it again with
+`--start <that number>` added, until `next=end`. Read every page before you make the list.
+
+Go to Fallback B when the command fails in any way (exit code 1 = no chat history, 2 = refused or
+not a folder, 3 = error, or `python3` not found), or when no listed message asks for anything in
+the software. The messages of this conversation (for example the one that started this check)
+are not requests: leave them out.
 
 Turn the messages into a numbered list of **requests**:
 

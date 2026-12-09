@@ -28,16 +28,19 @@ Every claim carries evidence (a `file:line` it read, or the output of a command 
 run) and a label: **Verified**, **Inferred** or **Unknown**. "Claude said it was done" never
 counts as evidence.
 
-## Your data stays on your machine
+## What it reads and sends
+
+build-check sends nothing to anyone new: no web calls, no uploads, no telemetry. What it reads goes only to the Claude model your session already uses, like any file Claude reads.
 
 - **No network.** The skill makes no web calls, sends no telemetry, posts nothing, pushes
   nothing and installs nothing.
-- **Read-only.** It does not change, create or delete any file in your project.
+- **Read-only.** It does not change, create or delete any file in your project, unless you ask
+  it to save the report to a file.
 - **Only this project.** It reads chat history only for the project folder you are in, and only
   after you say yes.
 - **Nothing runs without a yes.** Running your app or its tests can run code that uses the
   network, so the skill asks first and names the exact command.
-- **You can check this.** The only code it ships is one short Python script,
+- **You can check this.** The only code the skill runs is one short Python script,
   [`extract_requests.py`](skills/build-check/scripts/extract_requests.py), that uses the
   Python standard library only. A test in this repo fails if any shipped file imports a network
   module or names a network command.
@@ -73,6 +76,7 @@ Linux and macOS, for all your projects:
 
 ```bash
 git clone https://github.com/solvarsaurus/build-check.git
+mkdir -p ~/.claude/skills
 cp -r build-check/skills/build-check ~/.claude/skills/
 ```
 
@@ -80,6 +84,7 @@ Windows (PowerShell), for all your projects:
 
 ```powershell
 git clone https://github.com/solvarsaurus/build-check.git
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 Copy-Item -Recurse build-check\skills\build-check "$env:USERPROFILE\.claude\skills\"
 ```
 
@@ -124,7 +129,7 @@ From a test project, a small bakery shop:
 
 ### Your journey
 
-From install to a fixed project. Nothing in this loop leaves your machine.
+From install to a fixed project. Nothing in this loop goes to anyone new.
 
 ```mermaid
 flowchart LR
@@ -180,7 +185,8 @@ flowchart TD
 
 ### What it reads and writes
 
-The boundary of the skill. The crossed line is the one it never uses.
+The boundary of the skill. What it reads goes to the Claude model your session already uses, as
+any file Claude reads does. The crossed line is the one it never uses.
 
 ```mermaid
 flowchart LR
@@ -190,7 +196,8 @@ flowchart LR
         BC --> REP["Report in the chat"]
         BC -. "never writes" .-> FILES["Your project files"]
     end
-    BC -- "never" --x NET["Internet"]
+    BC -- "only to the model your<br/>session already uses" --> MODEL["Claude model"]
+    BC -- "never: no web calls,<br/>uploads or telemetry" --x NET["Anyone else<br/>on the Internet"]
 ```
 
 ## FAQ
@@ -198,8 +205,10 @@ flowchart LR
 **Does it fix my code?** No. It never changes your files. It gives you a fix prompt for each
 problem, and you decide what to paste to Claude.
 
-**Does it send my chats anywhere?** No. The script reads this project's chat files on your disk
-and prints the list to the chat. It writes no file and makes no network call.
+**Does it send my chats anywhere?** Only to the Claude model your session already uses, as with
+any file Claude reads. The script reads this project's chat files on your disk and prints the
+list into the chat. It writes no file and makes no network call: no web calls, no uploads, no
+telemetry.
 
 **Which agents does it work in?** It is built for Claude Code. Any agent that reads `SKILL.md`
 skill folders can use the downloaded folder; the chat-history step needs Claude Code's local

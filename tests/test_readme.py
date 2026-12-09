@@ -17,7 +17,7 @@ def test_four_mermaid_diagrams():
 def test_headings():
     for h in (
         "## What it does",
-        "## Your data stays on your machine",
+        "## What it reads and sends",
         "## Install",
         "## Use",
         "## How it works",
@@ -34,3 +34,21 @@ def test_one_step_install_line():
 def test_no_private_refs():
     for bad in ("/home/", "/mnt/", "/media/", "Co-Authored"):
         assert bad not in README, bad
+
+
+def test_download_install_makes_skills_folder_first():
+    assert README.index("mkdir -p ~/.claude/skills") < README.index(
+        "cp -r build-check/skills/build-check ~/.claude/skills/"
+    )
+    win = 'New-Item -ItemType Directory -Force "$env:USERPROFILE\\.claude\\skills" | Out-Null'
+    assert README.index(win) < README.index("Copy-Item -Recurse")
+
+
+def test_no_false_privacy_claims():
+    files = [README, *(p.read_text(encoding="utf-8") for p in (ROOT / ".claude-plugin").glob("*.json"))]
+    files.append((ROOT / "skills" / "build-check" / "SKILL.md").read_text(encoding="utf-8"))
+    for text in files:
+        assert "leaves your machine" not in text and "leaves the machine" not in text
+        assert "leaves this machine" not in text and "leaves their machine" not in text
+    assert "sends nothing to anyone new" in README
+    assert "only code it ships" not in README
