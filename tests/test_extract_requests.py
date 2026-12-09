@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "build-check" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "build-check-turbo" / "scripts"))
 
 from extract_requests import extract, is_inside, main, project_slug, prompt_text
 
@@ -67,7 +67,7 @@ def test_wrappers_dropped():
 
 def test_slash_command_args_kept():
     t = (
-        "<command-message>build-check</command-message>\n<command-name>/build-check</command-name>\n"
+        "<command-message>build-check-turbo</command-message>\n<command-name>/build-check-turbo</command-name>\n"
         "<command-args>check the login page</command-args>"
     )
     assert prompt_text(user(t)) == "check the login page"
@@ -188,7 +188,7 @@ def test_non_ascii_on_cp1252_stdout(tmp_path):
     p, cfg = tmp_path / "app", tmp_path / "cfg"
     p.mkdir()
     write_session(cfg, p, "a", head(p) + [user("Łódź bakery 🎂", p)])
-    script = Path(__file__).resolve().parents[1] / "skills" / "build-check" / "scripts" / "extract_requests.py"
+    script = Path(__file__).resolve().parents[1] / "skills" / "build-check-turbo" / "scripts" / "extract_requests.py"
     env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
     r = subprocess.run(
         [sys.executable, str(script), str(p), "--config-dir", str(cfg)], capture_output=True, env=env, check=False
@@ -208,7 +208,7 @@ def test_unexpected_error_is_rc3(tmp_path, capsys):
         assert main([str(p), "--config-dir", str(cfg)]) == 3
     finally:
         f.chmod(0o600)
-    assert "build-check" in capsys.readouterr().err
+    assert "build-check-turbo" in capsys.readouterr().err
 
 
 def test_paging_covers_all_without_overlap(tmp_path, capsys):

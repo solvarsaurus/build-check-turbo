@@ -1,4 +1,4 @@
-"""Check a build-check report against the key of problems seeded into an eval project.
+"""Check a build-check-turbo report against the key of problems seeded into an eval project.
 
 Usage: python3 check_report.py REPORT.md KEY.json   (exit 0 pass, 1 fail)
 """

@@ -53,7 +53,7 @@ def test_no_banned_words_in_shipped_files():
 def test_only_one_script_ships():
     code = sorted(p.relative_to(SKILLS).as_posix() for p in SKILLS.rglob("*") if p.is_file() and p.suffix != ".md")
     code = [c for c in code if "__pycache__" not in c]
-    assert code == ["build-check/scripts/extract_requests.py"]
+    assert code == ["build-check-turbo/scripts/extract_requests.py"]
 
 
 def test_guard_catches_violation(tmp_path):

@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = ROOT / "skills" / "build-check"
+SKILL_DIR = ROOT / "skills" / "build-check-turbo"
 SKILL = SKILL_DIR / "SKILL.md"
 HEADINGS = [
     "## Verdict",
@@ -27,7 +27,7 @@ def frontmatter(p: Path) -> dict:
 
 def test_frontmatter():
     fm = {k.strip(): v.strip() for k, v in frontmatter(SKILL).items()}
-    assert fm["name"] == "build-check"
+    assert fm["name"] == "build-check-turbo"
     assert 0 < len(fm["description"]) <= 1024
     assert fm["allowed-tools"] == "Read, Grep, Glob"
 
@@ -56,9 +56,12 @@ def test_report_headings():
 def test_manifests():
     plugin = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
     market = json.loads(read(ROOT / ".claude-plugin" / "marketplace.json"))
-    assert plugin["name"] == "build-check"
-    assert market["name"] == "build-check"
-    assert market["plugins"][0]["name"] == "build-check"
+    assert plugin["name"] == "build-check-turbo"
+    assert market["name"] == "build-check-turbo"
+    assert market["plugins"][0]["name"] == "build-check-turbo"
+    repo = "https://github.com/solvarsaurus/build-check-turbo"
+    assert plugin["homepage"] == repo
+    assert plugin["repository"] == repo
     assert market["plugins"][0]["source"] == "./"
 
 

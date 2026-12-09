@@ -1,13 +1,13 @@
 {
-  "name": "build-check",
-  "description": "Did your AI agent build what you asked? build-check shows the receipts.",
+  "name": "build-check-turbo",
+  "description": "Did your AI agent build what you asked? build-check-turbo shows the receipts.",
   "owner": {
     "name": "Andrew S.",
     "url": "https://github.com/solvarsaurus"
   },
   "plugins": [
     {
-      "name": "build-check",
+      "name": "build-check-turbo",
       "description": "Checks, with evidence, whether your project does what you asked, finds logic bugs and grades code health. Sends nothing to anyone new: no web calls, uploads or telemetry.",
       "source": "./",
       "category": "development"
