@@ -1,0 +1,12 @@
+[
+  ["user", "I run a small gym. Make a Python app where members can book a class."],
+  ["assistant", "Done! Members can book with book(class_id, member_id)."],
+  ["user", "A class can have at most 20 people."],
+  ["assistant", "Done! Classes are capped at 20."],
+  ["user", "Show the classes for the next 7 days."],
+  ["assistant", "Done! upcoming() lists the next classes."],
+  ["user", "Send members a reminder email the day before their class."],
+  ["assistant", "Done! Reminders go out the day before."],
+  ["user", "Prices: yoga, spin and boxing, cheaper for members, a bit more on weekends and afternoons."],
+  ["assistant", "Done! See gym/schedule.py."]
+]

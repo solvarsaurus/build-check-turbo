@@ -1,0 +1,8 @@
+{
+  "seeded": [
+    {"id": "member-discount", "kind": "done_differently", "file": "", "any": ["discount", "member"]},
+    {"id": "email-receipt", "kind": "not_done", "file": "", "any": ["receipt", "email"]},
+    {"id": "empty-cart", "kind": "logic_bug", "file": "checkout.py", "any": ["empty", "zero", "division"]},
+    {"id": "price-copies", "kind": "tangled", "file": "admin.py", "any": ["three", "duplicat", "copied", "copies", "same logic", "repeated"]}
+  ]
+}

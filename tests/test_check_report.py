@@ -1,0 +1,71 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+
+from check_report import check_report
+
+KEY = {
+    "seeded": [
+        {"id": "receipt", "kind": "not_done", "file": "", "any": ["receipt"]},
+        {"id": "discount", "kind": "done_differently", "file": "", "any": ["discount"]},
+        {"id": "empty-cart", "kind": "logic_bug", "file": "checkout.py", "any": ["empty"]},
+        {"id": "price-copies", "kind": "tangled", "file": "cart.py", "any": ["three places", "duplicat", "copied"]},
+    ]
+}
+
+GOOD = """## Verdict
+Three requests.
+
+## What you asked for
+
+| # | Request | Verdict | Evidence | Label |
+|---|---------|---------|----------|-------|
+| 1 | Login page | Done | `app/login.py:12` shows the form | Verified |
+| 2 | 10% member discount | Done differently | asked 10%; `app/cart.py:42` gives 15% | Verified |
+| 3 | Email a receipt | Not done | searched app/ | Verified |
+
+## Bugs
+
+- **High** `app/checkout.py:30`: an empty cart crashes checkout. Verified.
+
+## Code health
+
+- **Big** `app/cart.py`: price total is worked out in three places. Grade: C.
+
+## Fix prompts
+
+```
+Fix prompt: change it.
+```
+
+## What I could not check
+
+- Payments.
+"""
+
+
+def test_good_report_passes():
+    assert check_report(GOOD, KEY) == []
+
+
+def test_missing_seeded_bug_is_named():
+    bad = GOOD.replace("- **High** `app/checkout.py:30`: an empty cart crashes checkout. Verified.", "None.")
+    problems = check_report(bad, KEY)
+    assert len(problems) == 1
+    assert "empty-cart" in problems[0]
+
+
+def test_wrong_verdict_is_named():
+    problems = check_report(GOOD.replace("| Done differently |", "| Done |"), KEY)
+    assert any("discount" in p for p in problems)
+
+
+def test_done_without_file_line_evidence():
+    problems = check_report(GOOD.replace("`app/login.py:12` shows the form", "Claude said so"), KEY)
+    assert any("evidence" in p for p in problems)
+
+
+def test_missing_heading():
+    problems = check_report(GOOD.replace("## What I could not check", "## Other"), KEY)
+    assert any("What I could not check" in p for p in problems)

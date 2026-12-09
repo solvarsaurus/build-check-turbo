@@ -1,6 +1,7 @@
 [tool.ruff]
 target-version = "py39"
 line-length = 120
+extend-exclude = ["evals/projects"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
