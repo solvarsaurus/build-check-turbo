@@ -32,7 +32,7 @@ better shape, label. End with the grade and one sentence why.
 
 One fenced block per finding (requests not done or done differently, bugs, code health), in the
 same order. Each block starts with `Fix prompt:` and names the file and function, says what to
-change, and says how to check it is fixed. The person pastes it to Claude as it is.
+change, and says how to check it is fixed. The person pastes it to the agent as it is.
 
 ## What I could not check
 

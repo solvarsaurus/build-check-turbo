@@ -42,7 +42,7 @@ def test_references_exist():
 def test_skill_states_fallback_and_never_list():
     body = read(SKILL)
     assert "fallback" in body.lower()
-    assert "Claude said" in body
+    assert "The agent said it was done" in body
     assert "scripts/extract_requests.py" in body
 
 

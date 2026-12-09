@@ -1,6 +1,6 @@
 {
   "name": "build-check",
-  "description": "Did Claude build what you asked? build-check shows the receipts.",
+  "description": "Did your AI agent build what you asked? build-check shows the receipts.",
   "owner": {
     "name": "Andrew S.",
     "url": "https://github.com/solvarsaurus"

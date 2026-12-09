@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/assets/logo.jpg" alt="build-check" width="100%"></p>
 
-<p align="center"><b>Did Claude build what you asked? build-check shows the receipts.</b></p>
+<p align="center"><b>Did your AI agent build what you asked? build-check shows the receipts.</b></p>
 
 <p align="center">
   <a href="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml"><img src="https://github.com/solvarsaurus/build-check/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -19,18 +19,18 @@ answers three questions, with proof for every answer:
 
 | Check | What you get |
 |-------|--------------|
-| **Your requests** | It lists what you asked Claude for (from this project's chat history), you confirm the list, and it checks each item against the code: **Done**, **Partly done**, **Not done**, **Done differently** or **Cannot tell**. |
+| **Your requests** | It lists what you asked the agent for (from this project's chat history), you confirm the list, and it checks each item against the code: **Done**, **Partly done**, **Not done**, **Done differently** or **Cannot tell**. |
 | **Logic bugs** | Wrong conditions, missing cases (an empty cart, a zero, a missing field), errors that are hidden, fake "success", secrets in the code, missing permission checks, data that can be lost. |
 | **Code health** | A strict review that looks for the change that deletes the most complexity: copied logic, giant files, stacked special cases, dead code. Graded A to D. |
-| **Fix prompts** | For every problem, a ready-made prompt you paste back to Claude to fix it. |
+| **Fix prompts** | For every problem, a ready-made prompt you paste back to the agent to fix it. |
 
 Every claim carries evidence (a `file:line` it read, or the output of a command you agreed to
-run) and a label: **Verified**, **Inferred** or **Unknown**. "Claude said it was done" never
+run) and a label: **Verified**, **Inferred** or **Unknown**. "The agent said it was done" never
 counts as evidence.
 
 ## What it reads and sends
 
-build-check sends nothing to anyone new: no web calls, no uploads, no telemetry. What it reads goes only to the Claude model your session already uses, like any file Claude reads.
+build-check sends nothing to anyone new: no web calls, no uploads, no telemetry. What it reads goes only to the AI model your session already uses, like any file the agent reads.
 
 - **No network.** The skill makes no web calls, sends no telemetry, posts nothing, pushes
   nothing and installs nothing.
@@ -45,10 +45,10 @@ build-check sends nothing to anyone new: no web calls, no uploads, no telemetry.
   Python standard library only. A test in this repo fails if any shipped file imports a network
   module or names a network command.
 
-An honest limit: a skill tells Claude what to do and what not to do. It is not a sandbox. The
-safety comes from these instructions, from the script having no network code, and from Claude
-Code asking you before it runs any command the skill did not pre-approve (the skill pre-approves
-only reading files).
+An honest limit: a skill tells the agent what to do and what not to do. It is not a sandbox. The
+safety comes from these instructions, from the script having no network code, and from
+Claude Code asking you before it runs any command the skill did not pre-approve (the skill
+pre-approves only reading files).
 
 ## Install
 
@@ -97,19 +97,19 @@ You need Python 3.9 or newer for the chat-history step (`python3`, or `py -3` on
 ## Use
 
 1. Open your project folder in Claude Code.
-2. Type `/build-check`. You can also ask in your own words, for example "did Claude do what I
+2. Type `/build-check`. You can also ask in your own words, for example "did the agent do what I
    asked?"
 3. It asks to read this project's chat history. Say yes, or say no and it uses your README and
    plan files, or asks you for the list.
 4. It shows the list of things you asked for. Correct it if needed.
 5. It reads the code and writes the report in the chat.
-6. Paste a fix prompt to Claude. Run `/build-check` again to see the result.
+6. Paste a fix prompt to the agent. Run `/build-check` again to see the result.
 
 ### Example report (shortened)
 
 From a test project, a small bakery shop:
 
-> **Verdict.** I took the request list from your chat history with Claude. 5 requests: 3 Partly
+> **Verdict.** I took the request list from your chat history with the agent. 5 requests: 3 Partly
 > done, 1 Done differently, 1 Not done. Worst bug: the daily sales report adds up prices without
 > the member discount. Code health: C, because the price total is worked out in three places.
 >
@@ -142,7 +142,7 @@ flowchart LR
     E2 --> F
     F --> G["Read-only checks"]
     G --> H["Report with<br/>fix prompts"]
-    H --> I["Paste a fix prompt<br/>to Claude"]
+    H --> I["Paste a fix prompt<br/>to the agent"]
     I --> C
 ```
 
@@ -169,7 +169,7 @@ flowchart TD
 
 ### How a request gets its verdict
 
-Each verdict needs evidence. What Claude said in the chat is never evidence.
+Each verdict needs evidence. What the agent said in the chat is never evidence.
 
 ```mermaid
 flowchart TD
@@ -185,8 +185,8 @@ flowchart TD
 
 ### What it reads and writes
 
-The boundary of the skill. What it reads goes to the Claude model your session already uses, as
-any file Claude reads does. The crossed line is the one it never uses.
+The boundary of the skill. What it reads goes to the AI model your session already uses, as
+any file the agent reads does. The crossed line is the one it never uses.
 
 ```mermaid
 flowchart LR
@@ -196,17 +196,17 @@ flowchart LR
         BC --> REP["Report in the chat"]
         BC -. "never writes" .-> FILES["Your project files"]
     end
-    BC -- "only to the model your<br/>session already uses" --> MODEL["Claude model"]
+    BC -- "only to the model your<br/>session already uses" --> MODEL["AI model"]
     BC -- "never: no web calls,<br/>uploads or telemetry" --x NET["Anyone else<br/>on the Internet"]
 ```
 
 ## FAQ
 
 **Does it fix my code?** No. It never changes your files. It gives you a fix prompt for each
-problem, and you decide what to paste to Claude.
+problem, and you decide what to paste to the agent.
 
-**Does it send my chats anywhere?** Only to the Claude model your session already uses, as with
-any file Claude reads. The script reads this project's chat files on your disk and prints the
+**Does it send my chats anywhere?** Only to the AI model your session already uses, as with
+any file the agent reads. The script reads this project's chat files on your disk and prints the
 list into the chat. It writes no file and makes no network call: no web calls, no uploads, no
 telemetry.
 

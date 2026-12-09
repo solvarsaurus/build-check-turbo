@@ -1,6 +1,6 @@
 {
   "name": "build-check",
-  "description": "Checks, with evidence, whether your project does what you asked Claude for, finds logic bugs and grades code health. Sends nothing to anyone new: no web calls, uploads or telemetry.",
+  "description": "Checks, with evidence, whether your project does what you asked your AI agent for, finds logic bugs and grades code health. Sends nothing to anyone new: no web calls, uploads or telemetry.",
   "version": "1.0.0",
   "author": {
     "name": "Andrew S."

@@ -1,6 +1,6 @@
 ---
 name: build-check
-description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did Claude do what I asked", "Claude ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check. Reads only local files and this project's own chat history; sends nothing to anyone new (no web calls, uploads or telemetry).
+description: Checks, with evidence, whether the code in this project does what the user asked for, finds logic bugs, and grades code health with a strict maintainability lens. Written for people who build with AI but do not read code. Use when the user asks "did the agent do what I asked", "did the AI do what I asked", "the AI ignored my instructions", "check my project", "audit my app", "is my code any good", "what is broken", or types /build-check. Reads only local files and this project's own chat history; sends nothing to anyone new (no web calls, uploads or telemetry).
 allowed-tools: Read, Grep, Glob
 ---
 
@@ -21,28 +21,28 @@ evidence is what makes your answer worth anything.
   never push to git, no issue posts. What you read goes only to the model of this session. If a
   check would need the network, mark it "Cannot tell".
 - **Read-only.** Do not edit, create, move or delete any project file. Fixes are prompts the
-  person pastes back to Claude (see the report format).
+  person pastes back to the agent (see the report format).
 - **Only this project.** Read chat history only through the script below, and only for this
   project folder. Never open another project's chat files, and never read, Glob or Grep inside
-  the Claude config folder (`~/.claude` or `$CLAUDE_CONFIG_DIR`).
+  the Claude Code config folder (`~/.claude` or `$CLAUDE_CONFIG_DIR`).
 - **No code runs without a yes.** Running the app or its tests can run code that uses the
   network. Ask first, say exactly what command you will run, and wait.
-- **"Claude said it was done" is never evidence.** Evidence is a file and line you read, or the
+- **"The agent said it was done" is never evidence.** Evidence is a file and line you read, or the
   output of a command the person agreed to run.
 - **Labels on every claim:** **Verified** (you saw it: file:line or command output),
   **Inferred** (follows from what you saw, but you did not see it directly), **Unknown** (you
   could not check). Never upgrade a label.
 - **Plain language.** No jargon without a one-line explanation. No blame on the person or on
-  Claude: state what the code does and what was asked.
+  the agent: state what the code does and what was asked.
 
 ## Step 0: say what you will do
 
 Tell the person, in 3-4 lines:
 
 - you will read the code in this folder and, if they agree, this project's chat history with
-  Claude, to list what they asked for;
+  the agent, to list what they asked for;
 - you send nothing to anyone new (no web calls, uploads or telemetry): what you read goes only to
-  the Claude model this session already uses, like any file Claude reads; you change no files;
+  the AI model this session already uses, like any file the agent reads; you change no files;
 - at the end they get a report with a fix prompt for each problem.
 
 Ask: "May I read this project's chat history to list what you asked for?"
@@ -73,13 +73,13 @@ Turn the messages into a numbered list of **requests**:
 - one line per thing they wanted the software to do or look like;
 - merge repeats; when they changed their mind, keep the later wish and mark the earlier one
   "replaced by #N";
-- leave out chat that asks nothing of the software (thanks, questions about Claude, setup talk);
+- leave out chat that asks nothing of the software (thanks, questions about the agent, setup talk);
 - keep their words where you can.
 
 **Fallback B: project documents.** README, CLAUDE.md, files named like spec, plan, requirements,
 todo. Pull requests out of them the same way.
 
-**Fallback C: ask them.** "List the things you asked Claude to build, one per line."
+**Fallback C: ask them.** "List the things you asked the agent to build, one per line."
 
 **Confirm the list before any check.** Show it and ask them to add, remove or correct items.
 Check only the confirmed list.

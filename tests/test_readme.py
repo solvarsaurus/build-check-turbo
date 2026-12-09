@@ -52,3 +52,14 @@ def test_no_false_privacy_claims():
         assert "leaves this machine" not in text and "leaves their machine" not in text
     assert "sends nothing to anyone new" in README
     assert "only code it ships" not in README
+
+
+def test_assistant_is_called_agent():
+    """Vendor name only where it is a real name: the Claude Code product, paths, env vars, CLAUDE.md."""
+    texts = {"README.md": README}
+    for p in [*(ROOT / "skills").rglob("*.md"), *(ROOT / ".claude-plugin").glob("*.json")]:
+        texts[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
+    allowed = re.compile(r"Claude Code|\.claude|CLAUDE")
+    for name, text in texts.items():
+        for i, line in enumerate(text.splitlines(), 1):
+            assert "claude" not in allowed.sub("", line).lower(), f"{name}:{i}: {line}"
