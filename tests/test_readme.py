@@ -52,3 +52,15 @@ def test_no_false_privacy_claims():
         assert "leaves this machine" not in text and "leaves their machine" not in text
     assert "sends nothing to anyone new" in README
     assert "only code it ships" not in README
+
+
+def test_assistant_is_called_agent():
+    """No vendor name in shipped text: only the `.claude` folder path and `CLAUDE_*` variables."""
+    texts = {"README.md": README}
+    for p in [*(ROOT / "skills").rglob("*.md"), *(ROOT / ".claude-plugin").glob("*.json")]:
+        texts[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
+    # The [c] and [o] keep this file from matching its own pattern.
+    vendor = re.compile(r"(?<![.\w])[c]laude(?!_)|anthr[o]pic", re.I)
+    for name, text in texts.items():
+        for i, line in enumerate(text.splitlines(), 1):
+            assert not vendor.search(line), f"{name}:{i}: {line}"

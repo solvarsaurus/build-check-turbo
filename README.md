@@ -47,8 +47,8 @@ build-check sends nothing to anyone new: no web calls, no uploads, no telemetry.
 
 An honest limit: a skill tells the agent what to do and what not to do. It is not a sandbox. The
 safety comes from these instructions, from the script having no network code, and from
-your agent asking you before it runs any command the skill did not pre-approve (the skill pre-approves
-only reading files).
+your agent asking you before it runs any command the skill did not pre-approve (the skill
+pre-approves only reading files).
 
 ## Install
 
