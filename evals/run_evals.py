@@ -34,7 +34,7 @@ from check_report import check_report
 from extract_requests import config_dir, project_slug
 
 PROMPT = (
-    "/build-check-turbo\n\nYou have my consent to read this project's chat history. "
+    "{command}\n\nYou have my consent to read this project's chat history. "
     "The request list is correct as extracted, do not wait for me to confirm it. "
     "Do not run the project or its tests."
 )
@@ -92,7 +92,15 @@ def filler(n: int) -> list:
     ]
 
 
-def run_one(name: str, work_root: Path, model: str, cfg: Path, pad: int = 0) -> list[str]:
+def run_one(
+    name: str,
+    work_root: Path,
+    model: str,
+    cfg: Path,
+    pad: int = 0,
+    plugin_dir: Path = REPO,
+    command: str = "/build-check-turbo",
+) -> list[str]:
     src = HERE / "projects" / name
     dst = work_root / name
     if dst.exists():
@@ -106,8 +114,18 @@ def run_one(name: str, work_root: Path, model: str, cfg: Path, pad: int = 0) -> 
         pairs = filler(pad) + json.loads((src / "chat.json").read_text(encoding="utf-8"))
         with (chat_dir / "eval-chat.jsonl").open("w", encoding="utf-8") as fh:
             for rec in build_chat(pairs, str(dst.resolve())):
-                fh.write(json.dumps(rec) + "\n")
-        cmd = ["claude", "-p", PROMPT, "--plugin-dir", str(REPO), "--model", model, "--output-format", "stream-json"]
+                fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
+        cmd = [
+            "claude",
+            "-p",
+            PROMPT.format(command=command),
+            "--plugin-dir",
+            str(plugin_dir),
+            "--model",
+            model,
+            "--output-format",
+            "stream-json",
+        ]
         cmd += ["--verbose", "--allowedTools", *ALLOWED]
         proc = subprocess.run(cmd, check=False, cwd=dst, capture_output=True, text=True, timeout=1800)
     finally:
@@ -133,12 +151,14 @@ def main() -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--only")
     ap.add_argument("--pad", type=int, default=0)
+    ap.add_argument("--plugin-dir", type=Path, default=REPO)
+    ap.add_argument("--command", default="/build-check-turbo")
     a = ap.parse_args()
     a.work_root.mkdir(parents=True, exist_ok=True)
     names = [a.only] if a.only else sorted(p.name for p in (HERE / "projects").iterdir() if p.is_dir())
     failed = 0
     for name in names:
-        problems = run_one(name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad)
+        problems = run_one(name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad, a.plugin_dir, a.command)
         print(f"{name}: {'PASS' if not problems else 'FAIL'}")
         for p in problems:
             print(f"  - {p}")
