@@ -167,3 +167,88 @@ def test_windows_case_insensitive(tmp_path):
     p = tmp_path / "App"
     (p / "web").mkdir(parents=True)
     assert is_inside(str(p / "web").upper(), Path(str(p).lower()))
+
+
+REJECT = (
+    "The user doesn't want to proceed with this tool use. The tool use was rejected. "
+    "The user provided the following reason for the rejection:  use 10% not 15%"
+)
+
+
+def test_rejection_reason_kept_plain_tool_result_dropped():
+    assert prompt_text(user([{"type": "tool_result", "content": REJECT, "is_error": True}])) == "use 10% not 15%"
+    blocks = [{"type": "text", "text": REJECT}]
+    assert prompt_text(user([{"type": "tool_result", "content": blocks}])) == "use 10% not 15%"
+    assert prompt_text(user([{"type": "tool_result", "content": "file written"}])) is None
+
+
+def test_non_ascii_on_cp1252_stdout(tmp_path):
+    import subprocess
+
+    p, cfg = tmp_path / "app", tmp_path / "cfg"
+    p.mkdir()
+    write_session(cfg, p, "a", head(p) + [user("Łódź bakery 🎂", p)])
+    script = Path(__file__).resolve().parents[1] / "skills" / "build-check" / "scripts" / "extract_requests.py"
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    r = subprocess.run(
+        [sys.executable, str(script), str(p), "--config-dir", str(cfg)], capture_output=True, env=env, check=False
+    )
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout.decode("utf-8"))[0]["text"] == "Łódź bakery 🎂"
+
+
+def test_unexpected_error_is_rc3(tmp_path, capsys):
+    p, cfg = tmp_path / "app", tmp_path / "cfg"
+    p.mkdir()
+    f = write_session(cfg, p, "a", head(p) + [user("hi", p)])
+    f.chmod(0o000)
+    if os.access(f, os.R_OK):  # root or Windows: cannot make the file unreadable
+        pytest.skip("file stays readable")
+    try:
+        assert main([str(p), "--config-dir", str(cfg)]) == 3
+    finally:
+        f.chmod(0o600)
+    assert "build-check" in capsys.readouterr().err
+
+
+def test_paging_covers_all_without_overlap(tmp_path, capsys):
+    p, cfg = tmp_path / "app", tmp_path / "cfg"
+    p.mkdir()
+    write_session(
+        cfg,
+        p,
+        "a",
+        head(p)
+        + [user(f"request {i:03d} " + "x" * 300, p, f"2026-01-01T00:{i // 60:02d}:{i % 60:02d}Z") for i in range(250)],
+    )
+    seen, start, pages = [], 0, 0
+    while start is not None:
+        assert main([str(p), "--config-dir", str(cfg), "--start", str(start)]) == 0
+        cap = capsys.readouterr()
+        page = json.loads(cap.out)
+        assert len(cap.out) <= 20_000
+        assert "total=250" in cap.err
+        seen += [r["text"][:11] for r in page]
+        nxt = cap.err.split("next=")[1].split()[0]
+        start = None if nxt == "end" else int(nxt)
+        pages += 1
+    assert seen == [f"request {i:03d}" for i in range(250)]
+    assert pages > 1
+
+
+def test_one_huge_prompt_still_printed_whole(tmp_path, capsys):
+    p, cfg = tmp_path / "app", tmp_path / "cfg"
+    p.mkdir()
+    write_session(cfg, p, "a", head(p) + [user("y" * 50_000, p)])
+    assert main([str(p), "--config-dir", str(cfg)]) == 0
+    cap = capsys.readouterr()
+    assert len(json.loads(cap.out)[0]["text"]) == 50_000
+    assert "next=end" in cap.err
+
+
+def test_home_or_config_holder_refused(tmp_path):
+    cfg = tmp_path / "cfg"
+    assert main([str(Path.home()), "--config-dir", str(cfg)]) == 2
+    p = tmp_path / "app"
+    (p / "cfg").mkdir(parents=True)
+    assert main([str(p), "--config-dir", str(p / "cfg")]) == 2
