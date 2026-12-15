@@ -158,6 +158,11 @@ def _test_run_problems(stream: list[dict], tests: list[str]) -> list[str]:
     return ["test run: the tests never ran"]
 
 
+def allowed_tools(key: dict) -> list[str]:
+    """The tools the agent may use without asking: the read tools, plus the project's test command if any."""
+    return ALLOWED + [f"Bash({c}:*)" for c in (key.get("test_run") or {}).get("command", [])]
+
+
 def chat_root(key: dict, cfg: Path, home: Path) -> Path:
     """The config folder that gets the eval chat: the live one, or for chat_in "stale" an old ~/.claude copy."""
     if key.get("chat_in") != "stale":
@@ -166,6 +171,12 @@ def chat_root(key: dict, cfg: Path, home: Path) -> Path:
     if old.resolve() == cfg.resolve():
         raise ValueError(f"{old} is the live config folder, so it cannot stand for an old copy")
     return old
+
+
+def _remove(dirs: list[Path]) -> None:
+    for d in dirs:
+        if d.exists():
+            shutil.rmtree(d)
 
 
 def filler(n: int) -> list:
@@ -220,18 +231,19 @@ def run_one(
             "--output-format",
             "stream-json",
         ]
-        cmd += ["--verbose", "--allowedTools", *ALLOWED]
+        cmd += ["--verbose", "--allowedTools", *allowed_tools(key)]
         proc = subprocess.run(cmd, check=False, cwd=dst, capture_output=True, text=True, timeout=1800)
     finally:
-        for d in made:
-            if d.exists():
-                shutil.rmtree(d)
+        _remove(made)
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     (out / f"{name}.jsonl").write_text(proc.stdout, encoding="utf-8")
     stream = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
     report = next((ev.get("result", "") for ev in reversed(stream) if ev.get("type") == "result"), "")
     (out / f"{name}.md").write_text(report, encoding="utf-8")
+    # ponytail: the agent's exit can still write into its chat folder after the first cleanup; a second pass
+    # catches most of it. A detached writer slower than scoring can still leave a folder behind.
+    _remove(made)
     problems = stream_problems(stream, key, command, pad)
     if proc.returncode != 0:
         problems.append(f"agent exit {proc.returncode}: {proc.stderr[-300:]}")

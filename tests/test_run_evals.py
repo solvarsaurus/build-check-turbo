@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 
-from run_evals import build_chat, chat_root, stream_problems
+from run_evals import ALLOWED, allowed_tools, build_chat, chat_root, stream_problems
 
 
 def test_eval_chat_has_user_prompts_in_terminal_and_editor_forms():
@@ -70,3 +70,13 @@ def test_stale_chat_refused_when_default_folder_is_the_live_one(tmp_path):
         assert "live" in str(e)
     else:
         raise AssertionError("no error for a stale folder that is the live folder")
+
+
+def test_test_run_command_is_allowed_for_the_agent():
+    tools = allowed_tools({"test_run": {"command": ["make test"]}})
+    assert "Bash(make test:*)" in tools
+    assert set(ALLOWED) <= set(tools)
+
+
+def test_no_extra_tools_without_a_test_run():
+    assert allowed_tools({}) == ALLOWED
