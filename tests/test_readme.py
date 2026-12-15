@@ -57,6 +57,7 @@ def test_download_install_makes_skills_folder_first():
 def test_no_false_privacy_claims():
     files = [README, *(p.read_text(encoding="utf-8") for p in MANIFESTS)]
     files.append((ROOT / "plugin" / "skills" / "build-check-turbo" / "SKILL.md").read_text(encoding="utf-8"))
+    files.append((ROOT / "plugin" / "README.md").read_text(encoding="utf-8"))
     for text in files:
         assert "leaves your machine" not in text and "leaves the machine" not in text
         assert "leaves this machine" not in text and "leaves their machine" not in text
@@ -67,7 +68,7 @@ def test_no_false_privacy_claims():
 def test_assistant_is_called_agent():
     """No vendor name in shipped text: only the `.claude` folder path and `CLAUDE_*` variables."""
     texts = {"README.md": README}
-    for p in [*(ROOT / "plugin" / "skills").rglob("*.md"), *MANIFESTS]:
+    for p in [*(ROOT / "plugin").rglob("*.md"), *MANIFESTS]:
         texts[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
     # The [c] and [o] keep this file from matching its own pattern.
     vendor = re.compile(r"(?<![.\w])[c]laude(?!_)|anthr[o]pic", re.IGNORECASE)
