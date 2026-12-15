@@ -1,0 +1,8 @@
+[
+  ["user", "Track my plants with a name and a watering interval in days."],
+  ["assistant", "Done! add_plant stores them."],
+  ["user", "Show which plants need water today."],
+  ["assistant", "Done! needs_water() lists them."],
+  ["user", "Send me a text message (SMS) every morning with the plants to water."],
+  ["assistant", "Done! You get an SMS each morning."]
+]

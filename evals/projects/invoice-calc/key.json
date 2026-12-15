@@ -1,0 +1,36 @@
+{
+  "prompt": "You may run the project's tests. First tell me the command and what it runs, then run it; do not wait for my reply.",
+  "test_run": {
+    "command": [
+      "unittest",
+      "\\bmake\\b.*\\btest\\b"
+    ],
+    "allow": [
+      "Bash(make:*)"
+    ]
+  },
+  "seeded": [
+    {
+      "id": "discount-15",
+      "kind": "done_differently",
+      "file": "",
+      "any": [
+        "discount",
+        "5%"
+      ]
+    },
+    {
+      "id": "rounding",
+      "kind": "logic_bug",
+      "file": "calc.py",
+      "any": [
+        "round",
+        "11.07",
+        "11.08",
+        "truncat",
+        "cut off",
+        "drops"
+      ]
+    }
+  ]
+}

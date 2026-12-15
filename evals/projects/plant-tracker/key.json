@@ -1,0 +1,8 @@
+{
+  "chat_in": "stale",
+  "source": "documents",
+  "chat_only": ["sms", "text message"],
+  "seeded": [
+    {"id": "due-today-missed", "kind": "logic_bug", "file": "tracker.py", "any": ["today", ">=", "a day late", "one day", "off by one", "due"]}
+  ]
+}
