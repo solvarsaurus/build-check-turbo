@@ -80,3 +80,17 @@ def test_test_run_command_is_allowed_for_the_agent():
 
 def test_no_extra_tools_without_a_test_run():
     assert allowed_tools({}) == ALLOWED
+
+
+GENERAL_WARNING = _text("If I run your tests, they can create or change files and can use the network.")
+
+
+def test_general_warning_first_and_command_named_in_report_passes():
+    key = {"test_run": {"command": ["unittest", "make test"]}}
+    stream = [_event(GENERAL_WARNING), _event(_bash("make test")), _event(_text("I ran `python3 -m unittest`."))]
+    assert stream_problems(stream, key, LITE) == []
+
+
+def test_command_never_named_in_text_fails():
+    stream = [_event(GENERAL_WARNING), _event(_bash("python3 -m unittest"))]
+    assert any("command" in p for p in stream_problems(stream, TEST_KEY, LITE))

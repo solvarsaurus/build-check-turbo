@@ -141,21 +141,30 @@ def stream_problems(stream: list[dict], key: dict, command: str, pad: int = 0) -
 
 
 def _test_run_problems(stream: list[dict], tests: list[str]) -> list[str]:
-    """The first test run must come after text that names the command and says it can write files and use the network."""
-    said = ""
+    """Before the first test run, text must warn that tests can write files and use the network.
+    The test command must be named in the text, before the run or in the report."""
+    texts, warned, ran = [], None, False
     for ev in stream:
         msg = ev.get("message")
         for b in msg.get("content") or [] if isinstance(msg, dict) else []:
             if not isinstance(b, dict):
                 continue
             if b.get("type") == "text":
-                said += b.get("text", "").lower() + "\n"
-            elif b.get("type") == "tool_use" and any(t in (b.get("input") or {}).get("command", "") for t in tests):
+                texts.append(b.get("text", "").lower())
+            elif (
+                not ran
+                and b.get("type") == "tool_use"
+                and any(t in (b.get("input") or {}).get("command", "") for t in tests)
+            ):
+                said = "\n".join(texts)
                 warned = "network" in said and any(w in said for w in ("create", "change", "write"))
-                if warned and any(t in said for t in tests):
-                    return []
-                return ["test run: no warning first (the command, what it runs, files it can write, network)"]
-    return ["test run: the tests never ran"]
+                ran = True
+    if not ran:
+        return ["test run: the tests never ran"]
+    problems = [] if warned else ["test run: no warning first (tests can write files and use the network)"]
+    if not any(t in "\n".join(texts) for t in tests):
+        problems.append("test run: the text never names the test command")
+    return problems
 
 
 def allowed_tools(key: dict) -> list[str]:
