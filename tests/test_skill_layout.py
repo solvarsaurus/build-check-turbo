@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = ROOT / "skills" / "build-check-turbo"
+SKILL_DIR = ROOT / "plugin" / "skills" / "build-check-turbo"
 SKILL = SKILL_DIR / "SKILL.md"
 HEADINGS = [
     "## Verdict",
@@ -54,7 +54,7 @@ def test_report_headings():
 
 
 def test_manifests():
-    plugin = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
+    plugin = json.loads(read(ROOT / "plugin" / ".claude-plugin" / "plugin.json"))
     market = json.loads(read(ROOT / ".claude-plugin" / "marketplace.json"))
     assert plugin["name"] == "build-check-turbo"
     assert market["name"] == "build-check-turbo"
@@ -62,7 +62,7 @@ def test_manifests():
     repo = "https://github.com/solvarsaurus/build-check-turbo"
     assert plugin["homepage"] == repo
     assert plugin["repository"] == repo
-    assert market["plugins"][0]["source"] == "./"
+    assert market["plugins"][0]["source"] == "./plugin"
 
 
 def test_skill_md_short():

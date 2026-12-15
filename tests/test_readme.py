@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+MANIFESTS = [ROOT / ".claude-plugin" / "marketplace.json", ROOT / "plugin" / ".claude-plugin" / "plugin.json"]
 
 
 def test_logo_exists():
@@ -47,15 +48,15 @@ def test_no_private_refs():
 
 def test_download_install_makes_skills_folder_first():
     assert README.index("mkdir -p ~/.claude/skills") < README.index(
-        "cp -r build-check-turbo/skills/build-check-turbo ~/.claude/skills/"
+        "cp -r build-check-turbo/plugin/skills/build-check-turbo ~/.claude/skills/"
     )
     win = 'New-Item -ItemType Directory -Force "$env:USERPROFILE\\.claude\\skills" | Out-Null'
     assert README.index(win) < README.index("Copy-Item -Recurse")
 
 
 def test_no_false_privacy_claims():
-    files = [README, *(p.read_text(encoding="utf-8") for p in (ROOT / ".claude-plugin").glob("*.json"))]
-    files.append((ROOT / "skills" / "build-check-turbo" / "SKILL.md").read_text(encoding="utf-8"))
+    files = [README, *(p.read_text(encoding="utf-8") for p in MANIFESTS)]
+    files.append((ROOT / "plugin" / "skills" / "build-check-turbo" / "SKILL.md").read_text(encoding="utf-8"))
     for text in files:
         assert "leaves your machine" not in text and "leaves the machine" not in text
         assert "leaves this machine" not in text and "leaves their machine" not in text
@@ -66,7 +67,7 @@ def test_no_false_privacy_claims():
 def test_assistant_is_called_agent():
     """No vendor name in shipped text: only the `.claude` folder path and `CLAUDE_*` variables."""
     texts = {"README.md": README}
-    for p in [*(ROOT / "skills").rglob("*.md"), *(ROOT / ".claude-plugin").glob("*.json")]:
+    for p in [*(ROOT / "plugin" / "skills").rglob("*.md"), *MANIFESTS]:
         texts[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
     # The [c] and [o] keep this file from matching its own pattern.
     vendor = re.compile(r"(?<![.\w])[c]laude(?!_)|anthr[o]pic", re.I)

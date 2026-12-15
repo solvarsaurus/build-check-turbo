@@ -1,10 +1,10 @@
-"""Proof of the safety promise: nothing shipped in skills/ can reach the network."""
+"""Proof of the safety promise: nothing shipped in plugin/skills/ can reach the network."""
 
 import ast
 import re
 from pathlib import Path
 
-SKILLS = Path(__file__).resolve().parents[1] / "skills"
+SKILLS = Path(__file__).resolve().parents[1] / "plugin" / "skills"
 ALLOWED = {"__future__", "json", "sys", "os", "pathlib", "argparse", "datetime", "re"}
 BANNED_CALLS = {"__import__", "exec", "eval", "compile"}
 BANNED_OS = {"system", "popen", "startfile"}

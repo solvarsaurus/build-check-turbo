@@ -41,7 +41,7 @@ build-check Turbo sends nothing to anyone new: no web calls, no uploads, no tele
 - **Nothing runs without a yes.** Running your app or its tests can run code that uses the
   network, so the skill asks first and names the exact command.
 - **You can check this.** The only code the skill runs is one short Python script,
-  [`extract_requests.py`](skills/build-check-turbo/scripts/extract_requests.py), that uses the
+  [`extract_requests.py`](plugin/skills/build-check-turbo/scripts/extract_requests.py), that uses the
   Python standard library only. A test in this repo fails if any shipped file imports a network
   module or names a network command.
 
@@ -70,14 +70,14 @@ On older versions, use two steps:
 ### Option 2: download the skill folder
 
 Get the repo (the green **Code** button, then **Download ZIP**, or `git clone`), then copy the
-folder `skills/build-check-turbo` into your skills folder.
+folder `plugin/skills/build-check-turbo` into your skills folder.
 
 Linux and macOS, for all your projects:
 
 ```bash
 git clone https://github.com/solvarsaurus/build-check-turbo.git
 mkdir -p ~/.claude/skills
-cp -r build-check-turbo/skills/build-check-turbo ~/.claude/skills/
+cp -r build-check-turbo/plugin/skills/build-check-turbo ~/.claude/skills/
 ```
 
 Windows (PowerShell), for all your projects:
@@ -85,7 +85,7 @@ Windows (PowerShell), for all your projects:
 ```powershell
 git clone https://github.com/solvarsaurus/build-check-turbo.git
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-Copy-Item -Recurse build-check-turbo\skills\build-check-turbo "$env:USERPROFILE\.claude\skills\"
+Copy-Item -Recurse build-check-turbo\plugin\skills\build-check-turbo "$env:USERPROFILE\.claude\skills\"
 ```
 
 For one project only, copy it into `<your project>/.claude/skills/` instead. Other AI agents that
@@ -235,8 +235,9 @@ evidence rules keep each claim checkable, but wording and the order of findings 
 ## Repository layout
 
 ```
-.claude-plugin/          plugin and marketplace manifests
-skills/build-check-turbo/  the skill: SKILL.md, references/, scripts/extract_requests.py
+.claude-plugin/          marketplace manifest
+plugin/                  what an install copies: .claude-plugin/ (plugin manifest, icon) and
+                         skills/build-check-turbo/ (SKILL.md, references/, scripts/extract_requests.py)
 tests/                   script tests, no-network proof, layout and README checks
 evals/                   seeded test projects, headless runner and report checker
 docs/assets/             banner

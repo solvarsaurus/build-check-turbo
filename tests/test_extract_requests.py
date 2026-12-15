@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "build-check-turbo" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "skills" / "build-check-turbo" / "scripts"))
 
 from extract_requests import extract, is_inside, main, project_slug, prompt_text
 
@@ -188,7 +188,7 @@ def test_non_ascii_on_cp1252_stdout(tmp_path):
     p, cfg = tmp_path / "app", tmp_path / "cfg"
     p.mkdir()
     write_session(cfg, p, "a", head(p) + [user("Łódź bakery 🎂", p)])
-    script = Path(__file__).resolve().parents[1] / "skills" / "build-check-turbo" / "scripts" / "extract_requests.py"
+    script = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "build-check-turbo" / "scripts" / "extract_requests.py"
     env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
     r = subprocess.run(
         [sys.executable, str(script), str(p), "--config-dir", str(cfg)], capture_output=True, env=env, check=False

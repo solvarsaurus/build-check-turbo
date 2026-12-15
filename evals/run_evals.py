@@ -30,8 +30,8 @@ import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parent
-sys.path.insert(0, str(REPO / "skills" / "build-check-turbo" / "scripts"))
+PLUGIN = HERE.parent / "plugin"
+sys.path.insert(0, str(PLUGIN / "skills" / "build-check-turbo" / "scripts"))
 sys.path.insert(0, str(HERE))
 
 from check_report import check_report
@@ -137,7 +137,7 @@ def run_one(
     model: str,
     cfg: Path,
     pad: int = 0,
-    plugin_dir: Path = REPO,
+    plugin_dir: Path = PLUGIN,
     command: str = DEFAULT_COMMAND,
     bulk_mb: int = 0,
 ) -> list[str]:
@@ -195,7 +195,7 @@ def main() -> int:
     ap.add_argument("--only")
     ap.add_argument("--pad", type=int, default=0)
     ap.add_argument("--bulk-mb", type=int, default=0)
-    ap.add_argument("--plugin-dir", type=lambda p: Path(p).expanduser().resolve(), default=REPO)
+    ap.add_argument("--plugin-dir", type=lambda p: Path(p).expanduser().resolve(), default=PLUGIN)
     ap.add_argument("--command", default=DEFAULT_COMMAND)
     a = ap.parse_args()
     a.work_root.mkdir(parents=True, exist_ok=True)
