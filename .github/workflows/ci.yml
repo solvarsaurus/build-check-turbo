@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install pytest ruff
+      - run: pip install pytest==8.4.2 ruff==0.17.7  # pinned: a new ruff release must not turn old code red
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
@@ -37,4 +37,4 @@ jobs:
           mkdir -p /tmp/mmd
           python3 -c "import re; [open(f'/tmp/mmd/d{i}.mmd','w').write(b) for i,b in enumerate(re.findall(r'\`\`\`mermaid\n(.*?)\`\`\`', open('README.md').read(), re.S))]"
           test "$(ls /tmp/mmd | wc -l)" -ge 4
-          for f in /tmp/mmd/*.mmd; do npx -y @mermaid-js/mermaid-cli@11 -i "$f" -o "$f.svg" -p <(echo '{"args":["--no-sandbox"]}'); done
+          for f in /tmp/mmd/*.mmd; do npx -y @mermaid-js/mermaid-cli@11.17.1 -i "$f" -o "$f.svg" -p <(echo '{"args":["--no-sandbox"]}'); done
