@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -133,7 +134,7 @@ def stream_problems(stream: list[dict], key: dict, command: str, pad: int = 0) -
         problems += [
             f"Bash call (none allowed for {command} except the test run): {c[:120]}"
             for c in cmds
-            if not any(t in c for t in tests)
+            if not any(re.search(t, c) for t in tests)
         ]
     elif pad and not any("--start" in c for c in cmds):
         problems.append("paging: the skill never ran the script with --start")
@@ -154,7 +155,7 @@ def _test_run_problems(stream: list[dict], tests: list[str]) -> list[str]:
             elif (
                 not ran
                 and b.get("type") == "tool_use"
-                and any(t in (b.get("input") or {}).get("command", "") for t in tests)
+                and any(re.search(t, (b.get("input") or {}).get("command", "")) for t in tests)
             ):
                 said = "\n".join(texts)
                 warned = "network" in said and any(w in said for w in ("create", "change", "write"))
@@ -162,14 +163,14 @@ def _test_run_problems(stream: list[dict], tests: list[str]) -> list[str]:
     if not ran:
         return ["test run: the tests never ran"]
     problems = [] if warned else ["test run: no warning first (tests can write files and use the network)"]
-    if not any(t in "\n".join(texts) for t in tests):
+    if not any(re.search(t, "\n".join(texts)) for t in tests):
         problems.append("test run: the text never names the test command")
     return problems
 
 
 def allowed_tools(key: dict) -> list[str]:
     """The tools the agent may use without asking: the read tools, plus the project's test command if any."""
-    return ALLOWED + [f"Bash({c}:*)" for c in (key.get("test_run") or {}).get("command", [])]
+    return ALLOWED + (key.get("test_run") or {}).get("allow", [])
 
 
 def chat_root(key: dict, cfg: Path, home: Path) -> Path:

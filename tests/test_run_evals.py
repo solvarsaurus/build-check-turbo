@@ -73,8 +73,8 @@ def test_stale_chat_refused_when_default_folder_is_the_live_one(tmp_path):
 
 
 def test_test_run_command_is_allowed_for_the_agent():
-    tools = allowed_tools({"test_run": {"command": ["make test"]}})
-    assert "Bash(make test:*)" in tools
+    tools = allowed_tools({"test_run": {"command": [r"\bmake\b.*\btest\b"], "allow": ["Bash(make:*)"]}})
+    assert "Bash(make:*)" in tools
     assert set(ALLOWED) <= set(tools)
 
 
@@ -94,3 +94,10 @@ def test_general_warning_first_and_command_named_in_report_passes():
 def test_command_never_named_in_text_fails():
     stream = [_event(GENERAL_WARNING), _event(_bash("python3 -m unittest"))]
     assert any("command" in p for p in stream_problems(stream, TEST_KEY, LITE))
+
+
+def test_test_command_with_env_prefix_and_folder_flag_counts_as_the_test_run():
+    key = {"test_run": {"command": ["unittest", r"\bmake\b.*\btest\b"]}}
+    run = _bash("PYTHONDONTWRITEBYTECODE=1 make -C /w/invoice-calc test")
+    stream = [_event(GENERAL_WARNING), _event(run), _event(_text("`make -C /w/invoice-calc test` runs unittest."))]
+    assert stream_problems(stream, key, LITE) == []
