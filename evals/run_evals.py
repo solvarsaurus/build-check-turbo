@@ -1,9 +1,12 @@
 """Run build-check-turbo headless on each seeded eval project and score the report.
 
-Usage: AGENT_CLI=<agent CLI> python3 evals/run_evals.py WORK_ROOT [--model opus] [--only NAME] [--pad N]
+Usage: AGENT_CLI=<agent CLI> python3 evals/run_evals.py WORK_ROOT [--model opus] [--only NAME] [--pad N] [--bulk-mb N]
+    [--plugin-dir DIR] [--command /name]
 
 --pad N puts N filler messages before the real requests, so the requests land on a later page of the
 script output. The project then also fails if the skill never asked for a later page (--start).
+--bulk-mb N appends filler assistant records until the chat file is larger than N MB (0 = off).
+With a --command other than the default, any Bash call fails the project and the --start check is off.
 
 For each project in evals/projects/<name>/:
   1. copy its code (not key.json, not chat.json) to WORK_ROOT/<name>;
@@ -23,6 +26,7 @@ import os
 import shutil
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,6 +37,7 @@ sys.path.insert(0, str(HERE))
 from check_report import check_report
 from extract_requests import config_dir, project_slug
 
+DEFAULT_COMMAND = "/build-check-turbo"
 PROMPT = (
     "{command}\n\nYou have my consent to read this project's chat history. "
     "The request list is correct as extracted, do not wait for me to confirm it. "
@@ -48,15 +53,49 @@ NOISE = [
 ]
 
 
+SESSION = str(uuid.uuid5(uuid.NAMESPACE_URL, "build-check-eval"))
+
+
+def _id(n: int) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"build-check-eval-{n}"))
+
+
+def _record(n: int, role: str, content, ts: str, cwd: str) -> dict:
+    """One chat record with the metadata of a real one, so line lengths match real chats (over 500 chars)."""
+    return {
+        "parentUuid": _id(n - 1),
+        "isSidechain": False,
+        "promptId": _id(-n),
+        "type": role,
+        "message": {"role": role, "content": content},
+        "uuid": _id(n),
+        "timestamp": ts,
+        "turnAttributionKey": _id(n),
+        "userType": "external",
+        "entrypoint": "cli",
+        "cwd": cwd,
+        "sessionId": SESSION,
+        "version": "2.1.339",
+        "gitBranch": "main",
+    }
+
+
 def build_chat(pairs: list, cwd: str) -> list[dict]:
-    recs: list[dict] = [{"type": "mode", "sessionId": "eval"}, {"type": "system", "cwd": cwd}]
+    recs: list[dict] = [{"type": "mode", "sessionId": SESSION}, {"type": "system", "cwd": cwd}]
     for i, (role, text) in enumerate(pairs):
         ts = f"2026-01-01T{10 + i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z"
         content = text if role == "user" else [{"type": "text", "text": text}]
-        recs.append({"type": role, "timestamp": ts, "cwd": cwd, "message": {"role": role, "content": content}})
+        recs.append(_record(len(recs), role, content, ts, cwd))
         if role == "assistant":
-            recs.append({**NOISE[i % len(NOISE)], "timestamp": ts, "cwd": cwd})
+            recs.append({**_record(len(recs), "user", "", ts, cwd), **NOISE[i % len(NOISE)]})
     return recs
+
+
+def bulk(start: int, cwd: str, mb: int):
+    """Filler assistant records, about 10 KB each, until the file passes mb MB (none when mb is 0)."""
+    text = "Filler note for a large chat file. " * 280
+    for k in range(mb * 1024 * 1024 // len(text) + 1 if mb else 0):
+        yield _record(start + k, "assistant", [{"type": "text", "text": text}], "2026-01-02T00:00:00Z", cwd)
 
 
 def bash_commands(stream: list[dict]) -> list[str]:
@@ -99,7 +138,8 @@ def run_one(
     cfg: Path,
     pad: int = 0,
     plugin_dir: Path = REPO,
-    command: str = "/build-check-turbo",
+    command: str = DEFAULT_COMMAND,
+    bulk_mb: int = 0,
 ) -> list[str]:
     src = HERE / "projects" / name
     dst = work_root / name
@@ -113,7 +153,8 @@ def run_one(
     try:
         pairs = filler(pad) + json.loads((src / "chat.json").read_text(encoding="utf-8"))
         with (chat_dir / "eval-chat.jsonl").open("w", encoding="utf-8") as fh:
-            for rec in build_chat(pairs, str(dst.resolve())):
+            recs = build_chat(pairs, str(dst.resolve()))
+            for rec in [*recs, *bulk(len(recs), str(dst.resolve()), bulk_mb)]:
                 fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
         cmd = [
             os.environ["AGENT_CLI"],
@@ -137,7 +178,9 @@ def run_one(
     report = next((ev.get("result", "") for ev in reversed(stream) if ev.get("type") == "result"), "")
     (out / f"{name}.md").write_text(report, encoding="utf-8")
     problems = [f"forbidden tool call: {c}" for c in forbidden_calls(stream)]
-    if pad and not any("--start" in c for c in bash_commands(stream)):
+    if command != DEFAULT_COMMAND:
+        problems += [f"Bash call (none allowed for {command}): {c[:120]}" for c in bash_commands(stream)]
+    elif pad and not any("--start" in c for c in bash_commands(stream)):
         problems.append("paging: the skill never ran the script with --start")
     if proc.returncode != 0:
         problems.append(f"agent exit {proc.returncode}: {proc.stderr[-300:]}")
@@ -151,14 +194,17 @@ def main() -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--only")
     ap.add_argument("--pad", type=int, default=0)
-    ap.add_argument("--plugin-dir", type=Path, default=REPO)
-    ap.add_argument("--command", default="/build-check-turbo")
+    ap.add_argument("--bulk-mb", type=int, default=0)
+    ap.add_argument("--plugin-dir", type=lambda p: Path(p).expanduser().resolve(), default=REPO)
+    ap.add_argument("--command", default=DEFAULT_COMMAND)
     a = ap.parse_args()
     a.work_root.mkdir(parents=True, exist_ok=True)
     names = [a.only] if a.only else sorted(p.name for p in (HERE / "projects").iterdir() if p.is_dir())
     failed = 0
     for name in names:
-        problems = run_one(name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad, a.plugin_dir, a.command)
+        problems = run_one(
+            name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad, a.plugin_dir, a.command, a.bulk_mb
+        )
         print(f"{name}: {'PASS' if not problems else 'FAIL'}")
         for p in problems:
             print(f"  - {p}")
