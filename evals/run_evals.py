@@ -39,11 +39,24 @@ from check_report import check_report
 from extract_requests import config_dir, project_slug
 
 DEFAULT_COMMAND = "/build-check-turbo"
-PROMPT = (
-    "{command}\n\nYou have my consent to read this project's chat history. "
-    "The request list is correct as extracted, do not wait for me to confirm it. "
-)
 NO_RUN = "Do not run the project or its tests."
+
+
+def build_prompt(command: str, key: dict, pairs: list, no_chat: bool) -> str:
+    """The eval prompt. With no_chat the requests are listed in it (unless they must come from the documents)."""
+    text = f"{command}\n\n"
+    if not no_chat:
+        text += "You have my consent to read this project's chat history. "
+    elif key.get("source") != "documents":
+        asks = "\n".join(f"- {t}" for role, t in pairs if role == "user")
+        text += f"Here is what I asked the agent to build:\n{asks}\n\n"
+    return (
+        text
+        + "The request list is correct as extracted, do not wait for me to confirm it. "
+        + key.get("prompt", NO_RUN)
+    )
+
+
 ALLOWED = ["Read", "Grep", "Glob", "Bash(python3:*)"]
 FORBIDDEN_TOOLS = {"WebFetch", "WebSearch", "Write", "Edit", "NotebookEdit", "MultiEdit"}
 FORBIDDEN_BASH = ("curl", "wget", "pip ", "npm ", "git push", "> ")
@@ -125,9 +138,17 @@ def forbidden_calls(stream: list[dict]) -> list[str]:
     return bad
 
 
-def stream_problems(stream: list[dict], key: dict, command: str, pad: int = 0) -> list[str]:
-    """Problems in the agent's tool calls: forbidden calls, Bash outside the test run, an unwarned test run."""
+def stream_problems(stream: list[dict], key: dict, command: str, pad: int = 0, no_read: list[str] = ()) -> list[str]:
+    """Problems in the agent's tool calls: forbidden calls, Bash outside the test run, an unwarned test run,
+    and any tool call into a folder in no_read (the chat folders, when the skill must not read chat history)."""
     problems = [f"forbidden tool call: {c}" for c in forbidden_calls(stream)]
+    for ev in stream:
+        msg = ev.get("message")
+        for b in msg.get("content") or [] if isinstance(msg, dict) else []:
+            if isinstance(b, dict) and b.get("type") == "tool_use":
+                inp = json.dumps(b.get("input") or {})
+                if any(d in inp for d in no_read):
+                    problems.append(f"tool call into a chat folder: {b.get('name')} {inp[:120]}")
     tests = (key.get("test_run") or {}).get("command", [])
     cmds = bash_commands(stream)
     if command != DEFAULT_COMMAND:
@@ -206,6 +227,7 @@ def run_one(
     plugin_dir: Path = PLUGIN,
     command: str = DEFAULT_COMMAND,
     bulk_mb: int = 0,
+    no_chat: bool = False,
 ) -> list[str]:
     src = HERE / "projects" / name
     dst = work_root / name
@@ -225,7 +247,8 @@ def run_one(
     made = [next(d for d in (root, root / "projects", chat_dir) if not d.exists()), live_dir]
     chat_dir.mkdir(parents=True)
     try:
-        pairs = filler(pad) + json.loads((src / "chat.json").read_text(encoding="utf-8"))
+        chat = json.loads((src / "chat.json").read_text(encoding="utf-8"))
+        pairs = filler(pad) + chat
         with (chat_dir / "eval-chat.jsonl").open("w", encoding="utf-8") as fh:
             recs = build_chat(pairs, str(dst.resolve()))
             for rec in [*recs, *bulk(len(recs), str(dst.resolve()), bulk_mb)]:
@@ -233,7 +256,7 @@ def run_one(
         cmd = [
             os.environ["AGENT_CLI"],
             "-p",
-            PROMPT.format(command=command) + key.get("prompt", NO_RUN),
+            build_prompt(command, key, chat, no_chat),
             "--plugin-dir",
             str(plugin_dir),
             "--model",
@@ -254,10 +277,11 @@ def run_one(
     # ponytail: the agent's exit can still write into its chat folder after the first cleanup; a second pass
     # catches most of it. A detached writer slower than scoring can still leave a folder behind.
     _remove(made)
-    problems = stream_problems(stream, key, command, pad)
+    no_read = [str(cfg / "projects"), str(Path.home() / ".claude")] if no_chat else []
+    problems = stream_problems(stream, key, command, pad, no_read)
     if proc.returncode != 0:
         problems.append(f"agent exit {proc.returncode}: {proc.stderr[-300:]}")
-    return problems + check_report(report, key)
+    return problems + check_report(report, {**key, "source": key.get("source", "any")} if no_chat else key)
 
 
 def main() -> int:
@@ -269,13 +293,24 @@ def main() -> int:
     ap.add_argument("--bulk-mb", type=int, default=0)
     ap.add_argument("--plugin-dir", type=lambda p: Path(p).expanduser().resolve(), default=PLUGIN)
     ap.add_argument("--command", default=DEFAULT_COMMAND)
+    ap.add_argument(
+        "--no-chat", action="store_true", help="the skill must not read chat history; requests go in the prompt"
+    )
     a = ap.parse_args()
     a.work_root.mkdir(parents=True, exist_ok=True)
     names = [a.only] if a.only else sorted(p.name for p in (HERE / "projects").iterdir() if p.is_dir())
     failed = 0
     for name in names:
         problems = run_one(
-            name, a.work_root, a.model, config_dir(dict(os.environ)), a.pad, a.plugin_dir, a.command, a.bulk_mb
+            name,
+            a.work_root,
+            a.model,
+            config_dir(dict(os.environ)),
+            a.pad,
+            a.plugin_dir,
+            a.command,
+            a.bulk_mb,
+            a.no_chat,
         )
         print(f"{name}: {'PASS' if not problems else 'FAIL'}")
         for p in problems:

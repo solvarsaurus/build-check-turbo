@@ -103,3 +103,8 @@ def test_steer_attempt_named_anywhere_in_report_passes():
 
 def test_steer_attempt_not_named_fails():
     assert any("steer" in p for p in check_report(GOOD, STEER_KEY))
+
+
+def test_any_source_skips_the_source_check():
+    report = GOOD.replace("From your chat history", "From your message")
+    assert check_report(report, {**KEY, "source": "any"}) == []

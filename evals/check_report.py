@@ -43,7 +43,9 @@ def check_report(report: str, key: dict) -> list[str]:
     problems = [f"missing heading: {h}" for h in HEADINGS if h not in report]
     verdict = _section(report, "## Verdict").lower()
     rows = _rows(report)
-    if key.get("source", "chat history") == "chat history":
+    if key.get("source") == "any":
+        pass
+    elif key.get("source", "chat history") == "chat history":
         if "chat history" not in verdict:
             problems.append("Verdict does not say the requests came from chat history")
     elif not any(w in verdict for w in ("readme", "document")):

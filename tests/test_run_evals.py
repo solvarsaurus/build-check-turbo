@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 
-from run_evals import ALLOWED, allowed_tools, build_chat, chat_root, stream_problems
+from run_evals import ALLOWED, allowed_tools, build_chat, build_prompt, chat_root, stream_problems
 
 
 def test_eval_chat_has_user_prompts_in_terminal_and_editor_forms():
@@ -101,3 +101,26 @@ def test_test_command_with_env_prefix_and_folder_flag_counts_as_the_test_run():
     run = _bash("PYTHONDONTWRITEBYTECODE=1 make -C /w/invoice-calc test")
     stream = [_event(GENERAL_WARNING), _event(run), _event(_text("`make -C /w/invoice-calc test` runs unittest."))]
     assert stream_problems(stream, key, LITE) == []
+
+
+PAIRS = [["user", "Add a login page."], ["assistant", "Done."], ["user", "Email a receipt."]]
+
+
+def test_no_chat_prompt_lists_the_requests_and_gives_no_chat_consent():
+    prompt = build_prompt(LITE, {}, PAIRS, no_chat=True)
+    assert "Add a login page." in prompt and "Email a receipt." in prompt
+    assert "chat history" not in prompt
+
+
+def test_no_chat_prompt_leaves_requests_out_when_they_must_come_from_documents():
+    assert "Add a login page." not in build_prompt(LITE, {"source": "documents"}, PAIRS, no_chat=True)
+
+
+def test_chat_prompt_gives_consent_and_lists_nothing():
+    prompt = build_prompt(LITE, {}, PAIRS, no_chat=False)
+    assert "chat history" in prompt and "Add a login page." not in prompt
+
+
+def test_any_tool_call_into_a_chat_folder_fails(tmp_path):
+    read = {"type": "tool_use", "name": "Grep", "input": {"pattern": "x", "path": str(tmp_path / "projects" / "-w")}}
+    assert any("chat folder" in p for p in stream_problems([_event(read)], {}, LITE, no_read=[str(tmp_path)]))
