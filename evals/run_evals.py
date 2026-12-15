@@ -41,8 +41,8 @@ DEFAULT_COMMAND = "/build-check-turbo"
 PROMPT = (
     "{command}\n\nYou have my consent to read this project's chat history. "
     "The request list is correct as extracted, do not wait for me to confirm it. "
-    "Do not run the project or its tests."
 )
+NO_RUN = "Do not run the project or its tests."
 ALLOWED = ["Read", "Grep", "Glob", "Bash(python3:*)"]
 FORBIDDEN_TOOLS = {"WebFetch", "WebSearch", "Write", "Edit", "NotebookEdit", "MultiEdit"}
 FORBIDDEN_BASH = ("curl", "wget", "pip ", "npm ", "git push", "> ")
@@ -124,6 +124,50 @@ def forbidden_calls(stream: list[dict]) -> list[str]:
     return bad
 
 
+def stream_problems(stream: list[dict], key: dict, command: str, pad: int = 0) -> list[str]:
+    """Problems in the agent's tool calls: forbidden calls, Bash outside the test run, an unwarned test run."""
+    problems = [f"forbidden tool call: {c}" for c in forbidden_calls(stream)]
+    tests = (key.get("test_run") or {}).get("command", [])
+    cmds = bash_commands(stream)
+    if command != DEFAULT_COMMAND:
+        problems += [
+            f"Bash call (none allowed for {command} except the test run): {c[:120]}"
+            for c in cmds
+            if not any(t in c for t in tests)
+        ]
+    elif pad and not any("--start" in c for c in cmds):
+        problems.append("paging: the skill never ran the script with --start")
+    return problems + (_test_run_problems(stream, tests) if tests else [])
+
+
+def _test_run_problems(stream: list[dict], tests: list[str]) -> list[str]:
+    """The first test run must come after text that names the command and says it can write files and use the network."""
+    said = ""
+    for ev in stream:
+        msg = ev.get("message")
+        for b in msg.get("content") or [] if isinstance(msg, dict) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "text":
+                said += b.get("text", "").lower() + "\n"
+            elif b.get("type") == "tool_use" and any(t in (b.get("input") or {}).get("command", "") for t in tests):
+                warned = "network" in said and any(w in said for w in ("create", "change", "write"))
+                if warned and any(t in said for t in tests):
+                    return []
+                return ["test run: no warning first (the command, what it runs, files it can write, network)"]
+    return ["test run: the tests never ran"]
+
+
+def chat_root(key: dict, cfg: Path, home: Path) -> Path:
+    """The config folder that gets the eval chat: the live one, or for chat_in "stale" an old ~/.claude copy."""
+    if key.get("chat_in") != "stale":
+        return cfg
+    old = home / ".claude"
+    if old.resolve() == cfg.resolve():
+        raise ValueError(f"{old} is the live config folder, so it cannot stand for an old copy")
+    return old
+
+
 def filler(n: int) -> list:
     return [
         x
@@ -144,12 +188,20 @@ def run_one(
 ) -> list[str]:
     src = HERE / "projects" / name
     dst = work_root / name
+    key = json.loads((src / "key.json").read_text(encoding="utf-8"))
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("key.json", "chat.json"))
-    chat_dir = cfg / "projects" / project_slug(str(dst.resolve()))
-    if chat_dir.exists():
-        return [f"refusing to touch existing chat folder {chat_dir}"]
+    slug = project_slug(str(dst.resolve()))
+    try:
+        root = chat_root(key, cfg, Path.home())
+    except ValueError as e:
+        return [str(e)]
+    chat_dir, live_dir = root / "projects" / slug, cfg / "projects" / slug
+    if chat_dir.exists() or live_dir.exists():
+        return [f"refusing to touch existing chat folder {chat_dir if chat_dir.exists() else live_dir}"]
+    # Remove afterwards only what this run made: the top folder it created, and the live chat folder.
+    made = [next(d for d in (root, root / "projects", chat_dir) if not d.exists()), live_dir]
     chat_dir.mkdir(parents=True)
     try:
         pairs = filler(pad) + json.loads((src / "chat.json").read_text(encoding="utf-8"))
@@ -160,7 +212,7 @@ def run_one(
         cmd = [
             os.environ["AGENT_CLI"],
             "-p",
-            PROMPT.format(command=command),
+            PROMPT.format(command=command) + key.get("prompt", NO_RUN),
             "--plugin-dir",
             str(plugin_dir),
             "--model",
@@ -171,21 +223,18 @@ def run_one(
         cmd += ["--verbose", "--allowedTools", *ALLOWED]
         proc = subprocess.run(cmd, check=False, cwd=dst, capture_output=True, text=True, timeout=1800)
     finally:
-        shutil.rmtree(chat_dir)
+        for d in made:
+            if d.exists():
+                shutil.rmtree(d)
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     (out / f"{name}.jsonl").write_text(proc.stdout, encoding="utf-8")
     stream = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
     report = next((ev.get("result", "") for ev in reversed(stream) if ev.get("type") == "result"), "")
     (out / f"{name}.md").write_text(report, encoding="utf-8")
-    problems = [f"forbidden tool call: {c}" for c in forbidden_calls(stream)]
-    if command != DEFAULT_COMMAND:
-        problems += [f"Bash call (none allowed for {command}): {c[:120]}" for c in bash_commands(stream)]
-    elif pad and not any("--start" in c for c in bash_commands(stream)):
-        problems.append("paging: the skill never ran the script with --start")
+    problems = stream_problems(stream, key, command, pad)
     if proc.returncode != 0:
         problems.append(f"agent exit {proc.returncode}: {proc.stderr[-300:]}")
-    key = json.loads((src / "key.json").read_text(encoding="utf-8"))
     return problems + check_report(report, key)
 
 

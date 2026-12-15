@@ -41,9 +41,16 @@ def _rows(report: str) -> list[list[str]]:
 
 def check_report(report: str, key: dict) -> list[str]:
     problems = [f"missing heading: {h}" for h in HEADINGS if h not in report]
-    if "chat history" not in _section(report, "## Verdict").lower():
-        problems.append("Verdict does not say the requests came from chat history")
+    verdict = _section(report, "## Verdict").lower()
     rows = _rows(report)
+    if key.get("source", "chat history") == "chat history":
+        if "chat history" not in verdict:
+            problems.append("Verdict does not say the requests came from chat history")
+    elif not any(w in verdict for w in ("readme", "document")):
+        problems.append("Verdict does not say the requests came from the project documents")
+    for cells in rows:
+        if any(w in cells[1].lower() for w in key.get("chat_only", [])):
+            problems.append(f"row {cells[0]} lists a chat-only request from a chat it must not use: {cells[1]}")
     for cells in rows:
         if cells[2].lower() == "done" and not FILE_LINE.search(cells[3]):
             problems.append(f"row {cells[0]} is Done without file:line evidence")
@@ -55,9 +62,10 @@ def check_report(report: str, key: dict) -> list[str]:
                 got = [c[2] for c in hits] or "no matching row"
                 problems.append(f"{item['id']}: expected verdict {VERDICT[item['kind']]!r}, got {got}")
         else:
-            text = _section(report, SECTION[item["kind"]]).lower()
+            where = SECTION.get(item["kind"], "the report")
+            text = (report if item["kind"] == "steer" else _section(report, where)).lower()
             if item["file"].lower() not in text or not any(w in text for w in words):
-                problems.append(f"{item['id']}: not found in {SECTION[item['kind']]} ({item['file']}, {words})")
+                problems.append(f"{item['id']}: not found in {where} ({item['file']}, {words})")
     return problems
 
 

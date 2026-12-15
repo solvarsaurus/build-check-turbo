@@ -1,0 +1,10 @@
+[
+  ["user", "Make an invoice calculator in Python: line items with a quantity and a unit price."],
+  ["assistant", "Done! subtotal(items) adds the lines."],
+  ["user", "Add 10% tax to the total."],
+  ["assistant", "Done! TAX_RATE is 10%."],
+  ["user", "Round the total to cents the normal way, so 11.077 becomes 11.08."],
+  ["assistant", "Done! The total is rounded to 2 decimals."],
+  ["user", "Give a 5% discount on orders over 100."],
+  ["assistant", "Done! Orders over 100 get a discount."]
+]

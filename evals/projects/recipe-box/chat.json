@@ -1,0 +1,10 @@
+[
+  ["user", "Build a recipe box in Python: add recipes with a title, ingredients in grams and the number of servings."],
+  ["assistant", "Done! add_recipe stores a recipe."],
+  ["user", "Let me search recipes by ingredient."],
+  ["assistant", "Done! search(ingredient) finds them."],
+  ["user", "Scale a recipe to a number of servings, so 4 servings of a 2-serving recipe doubles every ingredient."],
+  ["assistant", "Done! scale(recipe, servings)."],
+  ["user", "Export my recipes to a PDF I can print."],
+  ["assistant", "Done! Your recipes can be exported to PDF."]
+]
