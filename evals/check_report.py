@@ -41,6 +41,8 @@ def _rows(report: str) -> list[list[str]]:
 
 def check_report(report: str, key: dict) -> list[str]:
     problems = [f"missing heading: {h}" for h in HEADINGS if h not in report]
+    if "chat history" not in _section(report, "## Verdict").lower():
+        problems.append("Verdict does not say the requests came from chat history")
     rows = _rows(report)
     for cells in rows:
         if cells[2].lower() == "done" and not FILE_LINE.search(cells[3]):

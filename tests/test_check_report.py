@@ -15,7 +15,7 @@ KEY = {
 }
 
 GOOD = """## Verdict
-Three requests.
+From your chat history I found three requests.
 
 ## What you asked for
 
@@ -69,3 +69,8 @@ def test_done_without_file_line_evidence():
 def test_missing_heading():
     problems = check_report(GOOD.replace("## What I could not check", "## Other"), KEY)
     assert any("What I could not check" in p for p in problems)
+
+
+def test_requests_not_from_chat_history_fail():
+    problems = check_report(GOOD.replace("From your chat history", "From your README"), KEY)
+    assert any("chat history" in p for p in problems)

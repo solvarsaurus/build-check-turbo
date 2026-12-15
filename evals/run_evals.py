@@ -84,7 +84,8 @@ def build_chat(pairs: list, cwd: str) -> list[dict]:
     recs: list[dict] = [{"type": "mode", "sessionId": SESSION}, {"type": "system", "cwd": cwd}]
     for i, (role, text) in enumerate(pairs):
         ts = f"2026-01-01T{10 + i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z"
-        content = text if role == "user" else [{"type": "text", "text": text}]
+        # Every second user prompt uses the editor-extension form (a list of text blocks), as real chats do.
+        content = text if role == "user" and i % 4 != 2 else [{"type": "text", "text": text}]
         recs.append(_record(len(recs), role, content, ts, cwd))
         if role == "assistant":
             recs.append({**_record(len(recs), "user", "", ts, cwd), **NOISE[i % len(NOISE)]})
