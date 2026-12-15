@@ -71,7 +71,7 @@ def test_assistant_is_called_agent():
     for p in [*(ROOT / "plugin").rglob("*.md"), *MANIFESTS]:
         texts[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
     # The [c] and [o] keep this file from matching its own pattern.
-    vendor = re.compile(r"(?<![.\w])[c]laude(?!_)|anthr[o]pic", re.IGNORECASE)
+    vendor = re.compile(r"(?<!\.)[c]laude(?!_)|anthr[o]pic", re.IGNORECASE)
     for name, text in texts.items():
         for i, line in enumerate(text.splitlines(), 1):
             assert not vendor.search(line), f"{name}:{i}: {line}"

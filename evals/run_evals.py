@@ -11,7 +11,7 @@ With a --command other than the default, any Bash call fails the project and the
 For each project in evals/projects/<name>/:
   1. copy its code (not key.json, not chat.json) to WORK_ROOT/<name>;
   2. write a synthetic chat built from chat.json into the agent's config folder, under that copy's slug;
-  3. run `$AGENT_CLI -p` with this repo loaded as a plugin, saving the stream to evals/out/<name>.jsonl;
+  3. run `$AGENT_CLI -p` with plugin/ (or --plugin-dir) loaded, saving the stream to evals/out/<name>.jsonl;
   4. fail the project on any forbidden tool call (web, write, install, push);
   5. score the final report with check_report against key.json;
   6. delete the chat folder it created (only that folder).
